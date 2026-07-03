@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Indigo rounded square background matching site accent -->
+  <rect width="32" height="32" rx="7" fill="#4F46E5"/>
+  <!-- Bold £ symbol -->
+  <text x="16" y="21"
+    font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-size="20" font-weight="900"
+    text-anchor="middle" fill="white">£</text>
+  <!-- Three dots suggesting a journey/route -->
+  <circle cx="10" cy="27.5" r="1.6" fill="white" opacity="0.55"/>
+  <circle cx="16" cy="27.5" r="1.6" fill="white" opacity="0.55"/>
+  <circle cx="22" cy="27.5" r="1.6" fill="white" opacity="0.55"/>
+</svg>
