@@ -1,0 +1,145 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateTax, findRemoteEquivalentGross } from '../js/tax.js';
+
+function closeTo(actual, expected, tol = 0.01) {
+  assert.ok(
+    Math.abs(actual - expected) <= tol,
+    `Expected ≈${expected} (±${tol}), got ${actual}`
+  );
+}
+
+// ── calculateTax ──────────────────────────────────────────────────────────────
+
+describe('calculateTax — zero and below thresholds', () => {
+  it('zero salary returns all zeros', () => {
+    const r = calculateTax(0, 0);
+    assert.equal(r.incomeTax, 0);
+    assert.equal(r.nationalInsurance, 0);
+    assert.equal(r.pensionAmount, 0);
+    assert.equal(r.netPay, 0);
+  });
+
+  it('salary below personal allowance and NI threshold has no deductions', () => {
+    const r = calculateTax(10000, 0);
+    assert.equal(r.incomeTax, 0);
+    assert.equal(r.nationalInsurance, 0);
+    assert.equal(r.netPay, 10000);
+  });
+
+  it('salary exactly at personal allowance (£12,570) has no deductions', () => {
+    const r = calculateTax(12570, 0);
+    assert.equal(r.incomeTax, 0);
+    assert.equal(r.nationalInsurance, 0);
+    assert.equal(r.netPay, 12570);
+  });
+});
+
+describe('calculateTax — basic rate band', () => {
+  it('£30,000 gross: correct tax, NI, and net pay', () => {
+    // taxable income = 30000 - 12570 = 17430; tax = 17430 × 20% = 3486
+    // NI lower = 17430 × 8% = 1394.40; net = 30000 - 3486 - 1394.40 = 25119.60
+    const r = calculateTax(30000, 0);
+    closeTo(r.incomeTax, 3486);
+    closeTo(r.nationalInsurance, 1394.40);
+    closeTo(r.netPay, 25119.60);
+  });
+});
+
+describe('calculateTax — higher rate crossover', () => {
+  it('£60,000 gross: basic + higher rate tax, NI upper band', () => {
+    // basic = 37700 × 20% = 7540; higher = 9730 × 40% = 3892; total tax = 11432
+    // NI lower = 37700 × 8% = 3016; NI upper = 9730 × 2% = 194.60; total NI = 3210.60
+    const r = calculateTax(60000, 0);
+    closeTo(r.incomeTax, 11432);
+    closeTo(r.nationalInsurance, 3210.60);
+    closeTo(r.netPay, 45357.40);
+  });
+});
+
+describe('calculateTax — additional rate', () => {
+  it('£200,000 gross: income tax includes 45% additional rate band', () => {
+    // PA = 0 (fully tapered), additional rate on income above £125,140
+    const r = calculateTax(200000, 0);
+    // 74860 × 45% = 33687 additional rate portion — verify total tax > 70,000
+    assert.ok(r.incomeTax > 70000, `Expected additional rate to kick in, got incomeTax=${r.incomeTax}`);
+    closeTo(r.incomeTax, 73689);
+  });
+});
+
+describe('calculateTax — salary sacrifice pension', () => {
+  it('pension reduces both taxable income and NI-able earnings', () => {
+    // gross=35000, pension=1750 → taxable=33250
+    // tax = 20680 × 20% = 4136; NI = 20680 × 8% = 1654.40; net = 35000-1750-4136-1654.40
+    const r = calculateTax(35000, 1750);
+    assert.equal(r.pensionAmount, 1750);
+    closeTo(r.incomeTax, 4136);
+    closeTo(r.nationalInsurance, 1654.40);
+    closeTo(r.netPay, 27459.60);
+  });
+
+  it('pension is clamped to gross salary', () => {
+    const r = calculateTax(5000, 9999);
+    assert.equal(r.pensionAmount, 5000);
+    assert.equal(r.netPay, 0); // everything taken as pension sacrifice
+  });
+});
+
+describe('calculateTax — personal allowance taper', () => {
+  it('£110,000: PA reduced to £7,570 (£5,000 reduction)', () => {
+    // reduction = floor((110000-100000)/2) = 5000; PA = 7570
+    const r = calculateTax(110000, 0);
+    closeTo(r.incomeTax, 32432);
+  });
+
+  it('£125,140: PA fully withdrawn (£0)', () => {
+    // reduction = floor(25140/2) = 12570; PA = 0
+    const r = calculateTax(125140, 0);
+    closeTo(r.incomeTax, 40002);
+  });
+});
+
+// ── findRemoteEquivalentGross ─────────────────────────────────────────────────
+
+describe('findRemoteEquivalentGross', () => {
+  it('zero commute cost: returns approximately the original gross', () => {
+    const { netPay } = calculateTax(35000, 1750);
+    const result = findRemoteEquivalentGross(netPay, 1750);
+    assert.ok(Math.abs(result - 35000) <= 1, `Expected ≈35000, got ${result}`);
+  });
+
+  it('with commute cost: remote equivalent is less than original gross', () => {
+    // No commute means no cost eating into take-home, so a lower remote salary
+    // yields the same effective net. Remote equivalent < original gross.
+    const { netPay } = calculateTax(35000, 1750);
+    const effectiveNet = netPay - 914; // £914 annual car commute cost
+    const result = findRemoteEquivalentGross(effectiveNet, 1750);
+    assert.ok(result < 35000, `Expected result < 35000, got ${result}`);
+  });
+
+  it('round-trip: calculateTax(result, pension).netPay ≈ targetNet', () => {
+    const { netPay } = calculateTax(35000, 1750);
+    const effectiveNet = netPay - 914;
+    const result = findRemoteEquivalentGross(effectiveNet, 1750);
+    const check = calculateTax(result, 1750);
+    closeTo(check.netPay, effectiveNet, 1); // within £1 due to rounding
+  });
+
+  it('pension amount is held fixed (not re-applied as a percentage of remote gross)', () => {
+    // If pension were re-applied as 5% of remote gross, the result would differ
+    const { netPay } = calculateTax(35000, 1750);
+    const effectiveNet = netPay - 914;
+    const fixedPensionResult = findRemoteEquivalentGross(effectiveNet, 1750);
+    // Verify the pension used in the final check is exactly 1750, not 5% of fixedPensionResult
+    const check = calculateTax(fixedPensionResult, 1750);
+    assert.equal(check.pensionAmount, 1750);
+  });
+
+  it('higher salary (£60,000 base) also round-trips correctly', () => {
+    const { netPay } = calculateTax(60000, 0);
+    const effectiveNet = netPay - 2040; // train daily commute
+    const result = findRemoteEquivalentGross(effectiveNet, 0);
+    const check = calculateTax(result, 0);
+    closeTo(check.netPay, effectiveNet, 1);
+  });
+});

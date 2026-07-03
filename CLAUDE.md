@@ -7,8 +7,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 No build step. Open `index.html` directly in a browser, or serve it with:
 
 ```
-npx serve .
+python3 -m http.server 4321
 ```
+
+## Running tests
+
+Requires Node.js ≥ 18 (no npm packages to install).
+
+```
+npm test
+```
+
+Tests cover `js/tax.js` and `js/commute.js`. Exit code is non-zero on any failure.
 
 ## Architecture
 
