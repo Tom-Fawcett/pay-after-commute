@@ -9,16 +9,32 @@ const gbpDecimal = new Intl.NumberFormat('en-GB', { style: 'currency', currency:
 function fmt(n) { return gbp.format(n); }
 function fmtMo(n) { return gbpDecimal.format(n / 12) + '/mo'; }
 
-let compareMode = false;
+let jobCount = 1;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function elFor(id, slot) {
-  return document.getElementById(slot === 'a' ? id : `b-${id}`);
+  return document.getElementById(slot === 'a' ? id : `${slot}-${id}`);
 }
 
 function colFor(slot) {
   return document.querySelector(`.job-col[data-slot="${slot}"]`);
+}
+
+const SLOT_DEFAULTS = { a: 'Job A', b: 'Job B', c: 'Job C' };
+
+function getJobLabel(slot) {
+  return elFor('job-label', slot)?.value.trim() || SLOT_DEFAULTS[slot];
+}
+
+function syncJobLabels() {
+  ['a', 'b', 'c'].forEach(slot => {
+    const label = getJobLabel(slot);
+    const chip = colFor(slot)?.querySelector('.job-label');
+    if (chip) chip.textContent = label;
+    const th = document.querySelector(`.compare-table th.col-${slot}`);
+    if (th) th.textContent = label;
+  });
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -27,7 +43,7 @@ function readStateForSlot(slot) {
   const col = colFor(slot);
   const gross = parseFloat(elFor('gross', slot).value) || 0;
 
-  const pensionTypeName = slot === 'a' ? 'pensionType' : 'b-pensionType';
+  const pensionTypeName = slot === 'a' ? 'pensionType' : `${slot}-pensionType`;
   const pensionType = col.querySelector(`input[name="${pensionTypeName}"]:checked`)?.value || 'percent';
   const pensionValue = parseFloat(elFor('pension', slot).value) || 0;
   const pensionAmount = pensionType === 'percent' ? gross * (pensionValue / 100) : pensionValue;
@@ -58,7 +74,7 @@ function setRow(id, annual, showMo = true) {
 }
 
 function updateSingleMode() {
-  const { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays } = readStateForSlot('a');
+  const { gross, pensionAmount, mode, commuteInputs, commuteDays } = readStateForSlot('a');
 
   document.getElementById('commute-days-display').textContent = commuteDays;
 
@@ -67,14 +83,14 @@ function updateSingleMode() {
   const effectiveNet = tax.netPay - commute.annualCost;
   const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount);
 
-  setRow('row-gross',        gross,                true);
-  setRow('row-tax',          tax.incomeTax,        true);
+  setRow('row-gross',        gross,                 true);
+  setRow('row-tax',          tax.incomeTax,         true);
   setRow('row-ni',           tax.nationalInsurance, true);
-  setRow('row-pension',      tax.pensionAmount,    true);
-  setRow('row-takehome',     tax.netPay,           true);
-  setRow('row-commute',      commute.annualCost,   true);
-  setRow('row-effective',    effectiveNet,         true);
-  setRow('row-remote-equiv', remoteEquiv,          true);
+  setRow('row-pension',      tax.pensionAmount,     true);
+  setRow('row-takehome',     tax.netPay,            true);
+  setRow('row-commute',      commute.annualCost,    true);
+  setRow('row-effective',    effectiveNet,          true);
+  setRow('row-remote-equiv', remoteEquiv,           true);
 
   document.getElementById('row-pension').style.display = tax.pensionAmount > 0 ? '' : 'none';
   document.getElementById('row-effective').classList.toggle('negative', effectiveNet < 0);
@@ -86,6 +102,7 @@ function setCmpCell(rowId, colClass, annual, isDeduction) {
   const row = document.getElementById(rowId);
   if (!row) return;
   const cell = row.querySelector(colClass);
+  if (!cell) return;
   cell.querySelector('.amount').textContent = (isDeduction ? '−' : '') + fmt(annual);
   cell.querySelector('.monthly').textContent = fmtMo(annual);
 }
@@ -94,6 +111,7 @@ function setCmpDiff(rowId, diff, sign) {
   const row = document.getElementById(rowId);
   if (!row) return;
   const el = row.querySelector('.diff');
+  if (!el) return;
   el.textContent = (diff >= 0 ? '+' : '−') + fmt(Math.abs(diff));
   el.className = 'diff';
   if (sign !== 0) {
@@ -104,50 +122,47 @@ function setCmpDiff(rowId, diff, sign) {
 }
 
 function updateCompareMode() {
-  const stateA = readStateForSlot('a');
-  const stateB = readStateForSlot('b');
+  const slots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
+  const states  = slots.map(s => readStateForSlot(s));
+  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount));
+  const commutes = states.map((s, i) => calculateCommuteCost(s.mode, s.commuteInputs));
+  const effectives = taxes.map((t, i) => t.netPay - commutes[i].annualCost);
+  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount));
 
-  document.getElementById('commute-days-display').textContent = stateA.commuteDays;
-  document.getElementById('b-commute-days-display').textContent = stateB.commuteDays;
-
-  const taxA = calculateTax(stateA.gross, stateA.pensionAmount);
-  const taxB = calculateTax(stateB.gross, stateB.pensionAmount);
-  const commuteA = calculateCommuteCost(stateA.mode, stateA.commuteInputs);
-  const commuteB = calculateCommuteCost(stateB.mode, stateB.commuteInputs);
-  const effectiveA = taxA.netPay - commuteA.annualCost;
-  const effectiveB = taxB.netPay - commuteB.annualCost;
-  const remoteEquivA = findRemoteEquivalentGross(effectiveA, taxA.pensionAmount);
-  const remoteEquivB = findRemoteEquivalentGross(effectiveB, taxB.pensionAmount);
-
-  // sign: 1 = positive diff is better for user; -1 = positive diff is worse; 0 = neutral
-  const rows = [
-    { id: 'cmp-gross',        aVal: stateA.gross,           bVal: stateB.gross,           ded: false, sign: 1  },
-    { id: 'cmp-tax',          aVal: taxA.incomeTax,         bVal: taxB.incomeTax,         ded: true,  sign: -1 },
-    { id: 'cmp-ni',           aVal: taxA.nationalInsurance, bVal: taxB.nationalInsurance, ded: true,  sign: -1 },
-    { id: 'cmp-pension',      aVal: taxA.pensionAmount,     bVal: taxB.pensionAmount,     ded: true,  sign: 0  },
-    { id: 'cmp-takehome',     aVal: taxA.netPay,            bVal: taxB.netPay,            ded: false, sign: 1  },
-    { id: 'cmp-commute',      aVal: commuteA.annualCost,    bVal: commuteB.annualCost,    ded: true,  sign: -1 },
-    { id: 'cmp-effective',    aVal: effectiveA,             bVal: effectiveB,             ded: false, sign: 1  },
-    { id: 'cmp-remote-equiv', aVal: remoteEquivA,           bVal: remoteEquivB,           ded: false, sign: 0  },
-  ];
-
-  rows.forEach(({ id, aVal, bVal, ded, sign }) => {
-    setCmpCell(id, '.col-a', aVal, ded);
-    setCmpCell(id, '.col-b', bVal, ded);
-    setCmpDiff(id, bVal - aVal, sign);
+  slots.forEach((s, i) => {
+    const displayId = s === 'a' ? 'commute-days-display' : `${s}-commute-days-display`;
+    document.getElementById(displayId).textContent = states[i].commuteDays;
   });
 
-  const showPension = taxA.pensionAmount > 0 || taxB.pensionAmount > 0;
+  // sign: 1 = positive diff is better; -1 = worse; 0 = neutral (diff column only shown in 2-job mode)
+  const rowDefs = [
+    { id: 'cmp-gross',        vals: states.map(s => s.gross),            ded: false, sign: 1  },
+    { id: 'cmp-tax',          vals: taxes.map(t => t.incomeTax),         ded: true,  sign: -1 },
+    { id: 'cmp-ni',           vals: taxes.map(t => t.nationalInsurance), ded: true,  sign: -1 },
+    { id: 'cmp-pension',      vals: taxes.map(t => t.pensionAmount),     ded: true,  sign: 0  },
+    { id: 'cmp-takehome',     vals: taxes.map(t => t.netPay),            ded: false, sign: 1  },
+    { id: 'cmp-commute',      vals: commutes.map(c => c.annualCost),     ded: true,  sign: -1 },
+    { id: 'cmp-effective',    vals: effectives,                          ded: false, sign: 1  },
+    { id: 'cmp-remote-equiv', vals: remoteEquivs,                        ded: false, sign: 0  },
+  ];
+
+  rowDefs.forEach(({ id, vals, ded, sign }) => {
+    slots.forEach((s, i) => setCmpCell(id, `.col-${s}`, vals[i], ded));
+    if (jobCount === 2) setCmpDiff(id, vals[1] - vals[0], sign);
+  });
+
+  const showPension = taxes.some(t => t.pensionAmount > 0);
   document.getElementById('cmp-pension').style.display = showPension ? '' : 'none';
 }
 
 // ── Update dispatcher ─────────────────────────────────────────────────────────
 
 function update() {
-  if (compareMode) {
-    updateCompareMode();
-  } else {
+  syncJobLabels();
+  if (jobCount === 1) {
     updateSingleMode();
+  } else {
+    updateCompareMode();
   }
   persistState();
 }
@@ -170,47 +185,67 @@ function activateTab(mode, slot = 'a') {
 
 function updateTrainSections(slot = 'a') {
   const type = elFor('train-type', slot)?.value || 'season';
-  const prefix = slot === 'a' ? '' : 'b-';
+  const prefix = slot === 'a' ? '' : `${slot}-`;
   const season = document.getElementById(`${prefix}train-season-section`);
   const daily  = document.getElementById(`${prefix}train-daily-section`);
   if (season) season.hidden = type !== 'season';
   if (daily)  daily.hidden  = type !== 'daily';
 }
 
-// ── Compare toggle ────────────────────────────────────────────────────────────
+// ── Job count / mode toggle ───────────────────────────────────────────────────
 
-function setCompareMode(active) {
-  compareMode = active;
-  document.querySelector('main').classList.toggle('compare-active', active);
-  colFor('b').hidden = !active;
-  document.querySelector('.compare-results').hidden = !active;
-  document.querySelector('.results').hidden = active;
+function setJobCount(n) {
+  jobCount = n;
+  const main = document.querySelector('main');
+  main.classList.toggle('compare-active', n >= 2);
+  main.classList.toggle('compare-3', n === 3);
 
-  const btn = document.getElementById('compare-toggle');
-  btn.textContent = active ? 'Single job' : 'Compare two jobs';
-  btn.classList.toggle('active', active);
+  colFor('b').hidden = n < 2;
+  colFor('c').hidden = n < 3;
+  document.querySelector('.compare-results').hidden = n < 2;
+  document.querySelector('.results').hidden = n >= 2;
+
+  // Show/hide Job C column and diff column in compare table
+  document.querySelectorAll('.col-c').forEach(el => {
+    el.style.display = n === 3 ? '' : 'none';
+  });
+  document.querySelectorAll('.col-diff').forEach(el => {
+    el.style.display = n === 2 ? '' : 'none';
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.jobs) === n);
+  });
 }
 
 // ── Persist ───────────────────────────────────────────────────────────────────
 
 function persistState() {
   const data = {
+    jobLabelA:   document.getElementById('job-label').value,
     gross:       document.getElementById('gross').value,
     pensionType: document.querySelector('input[name="pensionType"]:checked')?.value,
     pension:     document.getElementById('pension').value,
     officeDays:  document.getElementById('office-days').value,
     daysOff:     document.getElementById('days-off').value,
     mode:        colFor('a').querySelector('.tab-btn.active')?.dataset.mode,
-    compareMode,
+    jobCount,
+    jobLabelB:    document.getElementById('b-job-label').value,
     bGross:       document.getElementById('b-gross').value,
     bPensionType: document.querySelector('input[name="b-pensionType"]:checked')?.value,
     bPension:     document.getElementById('b-pension').value,
     bOfficeDays:  document.getElementById('b-office-days').value,
     bDaysOff:     document.getElementById('b-days-off').value,
     bMode:        colFor('b').querySelector('.tab-btn.active')?.dataset.mode,
+    jobLabelC:    document.getElementById('c-job-label').value,
+    cGross:       document.getElementById('c-gross').value,
+    cPensionType: document.querySelector('input[name="c-pensionType"]:checked')?.value,
+    cPension:     document.getElementById('c-pension').value,
+    cOfficeDays:  document.getElementById('c-office-days').value,
+    cDaysOff:     document.getElementById('c-days-off').value,
+    cMode:        colFor('c').querySelector('.tab-btn.active')?.dataset.mode,
     panels: {},
   };
-  // Collect all commute panel inputs (both slots share the panels object; IDs are unique)
   document.querySelectorAll('.commute-panel').forEach(panel => {
     const m = panel.dataset.mode;
     if (!data.panels[m]) data.panels[m] = {};
@@ -227,6 +262,7 @@ function restoreState() {
   if (!data) return;
 
   // Slot A
+  if (data.jobLabelA) document.getElementById('job-label').value = data.jobLabelA;
   if (data.gross)  document.getElementById('gross').value = data.gross;
   if (data.pensionType) {
     const r = document.querySelector(`input[name="pensionType"][value="${data.pensionType}"]`);
@@ -238,6 +274,7 @@ function restoreState() {
   if (data.daysOff)    document.getElementById('days-off').value = data.daysOff;
 
   // Slot B
+  if (data.jobLabelB) document.getElementById('b-job-label').value = data.jobLabelB;
   if (data.bGross)  document.getElementById('b-gross').value = data.bGross;
   if (data.bPensionType) {
     const r = document.querySelector(`input[name="b-pensionType"][value="${data.bPensionType}"]`);
@@ -248,7 +285,19 @@ function restoreState() {
   if (data.bOfficeDays) document.getElementById('b-office-days').value = data.bOfficeDays;
   if (data.bDaysOff)    document.getElementById('b-days-off').value = data.bDaysOff;
 
-  // Panel inputs (both slots)
+  // Slot C
+  if (data.jobLabelC) document.getElementById('c-job-label').value = data.jobLabelC;
+  if (data.cGross)  document.getElementById('c-gross').value = data.cGross;
+  if (data.cPensionType) {
+    const r = document.querySelector(`input[name="c-pensionType"][value="${data.cPensionType}"]`);
+    if (r) r.checked = true;
+    updatePensionLabel(data.cPensionType, 'c');
+  }
+  if (data.cPension)    document.getElementById('c-pension').value = data.cPension;
+  if (data.cOfficeDays) document.getElementById('c-office-days').value = data.cOfficeDays;
+  if (data.cDaysOff)    document.getElementById('c-days-off').value = data.cDaysOff;
+
+  // Panel inputs (all slots — IDs are unique across slots)
   if (data.panels) {
     Object.values(data.panels).forEach(fields => {
       Object.entries(fields).forEach(([id, val]) => {
@@ -260,8 +309,13 @@ function restoreState() {
 
   updateTrainSections('a');
   updateTrainSections('b');
+  updateTrainSections('c');
 
-  if (data.compareMode) setCompareMode(true);
+  // Restore job count (backward-compat: old data may have compareMode bool)
+  const savedCount = data.jobCount ?? (data.compareMode ? 2 : 1);
+  setJobCount(savedCount);
+
+  if (data.cMode) activateTab(data.cMode, 'c');
   if (data.bMode) activateTab(data.bMode, 'b');
   if (data.mode)  activateTab(data.mode,  'a');
 }
@@ -274,7 +328,7 @@ function updatePensionLabel(type, slot = 'a') {
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Tab clicks (slot determined from nearest .job-col)
+  // Tab clicks
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const slot = btn.closest('.job-col')?.dataset.slot || 'a';
@@ -282,28 +336,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Pension type toggles
-  document.querySelectorAll('input[name="pensionType"], input[name="b-pensionType"]').forEach(radio => {
+  // Pension type toggles (matches pensionType, b-pensionType, c-pensionType)
+  document.querySelectorAll('[name$="pensionType"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      const slot = radio.name === 'pensionType' ? 'a' : 'b';
+      const slot = radio.name === 'pensionType' ? 'a' : radio.name.slice(0, 1);
       updatePensionLabel(radio.value, slot);
       update();
     });
   });
 
-  // Compare toggle
-  document.getElementById('compare-toggle').addEventListener('click', () => {
-    setCompareMode(!compareMode);
-    update();
+  // Mode buttons
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setJobCount(parseInt(btn.dataset.jobs));
+      update();
+    });
   });
 
   // All other inputs (delegated)
   document.addEventListener('input', e => {
-    const inA = e.target.closest('#salary-section, #working-pattern, .job-col[data-slot="a"] .commute-panel');
-    const inB = e.target.closest('#b-salary-section, #b-working-pattern, .job-col[data-slot="b"] .commute-panel');
-    if (inA || inB) {
+    const inA = e.target.closest('#salary-section, #working-pattern, .job-col[data-slot="a"] .commute-panel') || e.target.id === 'job-label';
+    const inB = e.target.closest('#b-salary-section, #b-working-pattern, .job-col[data-slot="b"] .commute-panel') || e.target.id === 'b-job-label';
+    const inC = e.target.closest('#c-salary-section, #c-working-pattern, .job-col[data-slot="c"] .commute-panel') || e.target.id === 'c-job-label';
+    if (inA || inB || inC) {
       if (e.target.id === 'train-type')   updateTrainSections('a');
       if (e.target.id === 'b-train-type') updateTrainSections('b');
+      if (e.target.id === 'c-train-type') updateTrainSections('c');
       update();
     }
   });

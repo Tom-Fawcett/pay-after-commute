@@ -17,18 +17,25 @@
   </header>
 
   <main>
-    <!-- Compare toggle bar -->
+    <!-- Mode toggle bar -->
     <div class="compare-bar">
-      <button id="compare-toggle" class="compare-btn">Compare two jobs</button>
+      <div class="mode-toggle" role="group" aria-label="Number of jobs to compare">
+        <button class="mode-btn active" data-jobs="1">1 job</button>
+        <button class="mode-btn" data-jobs="2">2 jobs</button>
+        <button class="mode-btn" data-jobs="3">3 jobs</button>
+      </div>
     </div>
 
-    <!-- ── Job A (existing cards) ── -->
+    <!-- ── Job A ── -->
     <div class="job-col" data-slot="a">
       <p class="job-label">Job A</p>
 
-      <!-- Salary -->
       <div class="card" id="salary-section">
         <h2>Salary</h2>
+        <div class="field">
+          <label for="job-label">Label <span class="hint">(optional)</span></label>
+          <input type="text" id="job-label" placeholder="e.g. Acme Corp" maxlength="40">
+        </div>
         <div class="field">
           <label for="gross">Annual gross salary</label>
           <div class="input-prefix">
@@ -57,7 +64,6 @@
         </div>
       </div>
 
-      <!-- Working pattern -->
       <div class="card" id="working-pattern">
         <h2>Working pattern</h2>
         <div class="field-grid">
@@ -74,7 +80,6 @@
         <p class="derived">Commuting days/year: <strong id="commute-days-display">—</strong></p>
       </div>
 
-      <!-- Commute -->
       <div class="card">
         <h2>Commute</h2>
         <div class="tabs" role="tablist">
@@ -231,13 +236,16 @@
       </div>
     </aside>
 
-    <!-- ── Job B (hidden in single mode) ── -->
+    <!-- ── Job B (hidden in 1-job mode) ── -->
     <div class="job-col" data-slot="b" hidden>
       <p class="job-label">Job B</p>
 
-      <!-- Salary B -->
       <div class="card" id="b-salary-section">
         <h2>Salary</h2>
+        <div class="field">
+          <label for="b-job-label">Label <span class="hint">(optional)</span></label>
+          <input type="text" id="b-job-label" placeholder="e.g. Acme Corp" maxlength="40">
+        </div>
         <div class="field">
           <label for="b-gross">Annual gross salary</label>
           <div class="input-prefix">
@@ -266,7 +274,6 @@
         </div>
       </div>
 
-      <!-- Working pattern B -->
       <div class="card" id="b-working-pattern">
         <h2>Working pattern</h2>
         <div class="field-grid">
@@ -283,7 +290,6 @@
         <p class="derived">Commuting days/year: <strong id="b-commute-days-display">—</strong></p>
       </div>
 
-      <!-- Commute B -->
       <div class="card">
         <h2>Commute</h2>
         <div class="tabs" role="tablist">
@@ -383,7 +389,160 @@
       </div>
     </div><!-- /job-col b -->
 
-    <!-- ── Compare results table (hidden in single mode) ── -->
+    <!-- ── Job C (hidden unless 3-job mode) ── -->
+    <div class="job-col" data-slot="c" hidden>
+      <p class="job-label">Job C</p>
+
+      <div class="card" id="c-salary-section">
+        <h2>Salary</h2>
+        <div class="field">
+          <label for="c-job-label">Label <span class="hint">(optional)</span></label>
+          <input type="text" id="c-job-label" placeholder="e.g. Acme Corp" maxlength="40">
+        </div>
+        <div class="field">
+          <label for="c-gross">Annual gross salary</label>
+          <div class="input-prefix">
+            <span>£</span>
+            <input type="number" id="c-gross" min="0" step="1000" value="35000" placeholder="35000">
+          </div>
+        </div>
+        <div class="field">
+          <label>Pension contribution <span class="hint">(salary sacrifice)</span></label>
+          <div class="pension-row">
+            <div class="radio-toggle">
+              <label class="radio-opt">
+                <input type="radio" name="c-pensionType" value="percent" checked>
+                <span>%</span>
+              </label>
+              <label class="radio-opt">
+                <input type="radio" name="c-pensionType" value="fixed">
+                <span>£</span>
+              </label>
+            </div>
+            <div class="input-suffix">
+              <input type="number" id="c-pension" min="0" step="0.5" value="5" placeholder="5">
+              <span id="c-pension-label-unit">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="c-working-pattern">
+        <h2>Working pattern</h2>
+        <div class="field-grid">
+          <div class="field">
+            <label for="c-office-days">Days in office per week</label>
+            <input type="number" id="c-office-days" min="1" max="5" step="1" value="5">
+          </div>
+          <div class="field">
+            <label for="c-days-off">Days off per year</label>
+            <input type="number" id="c-days-off" min="0" max="260" step="1" value="33">
+            <p class="field-hint">Include annual leave, bank holidays, and any estimated sick days</p>
+          </div>
+        </div>
+        <p class="derived">Commuting days/year: <strong id="c-commute-days-display">—</strong></p>
+      </div>
+
+      <div class="card">
+        <h2>Commute</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-mode="car" role="tab" aria-selected="true">Car</button>
+          <button class="tab-btn" data-mode="train" role="tab" aria-selected="false">Train / Tube</button>
+          <button class="tab-btn" data-mode="bus" role="tab" aria-selected="false">Bus / Coach</button>
+          <button class="tab-btn" data-mode="cycling" role="tab" aria-selected="false">Cycling</button>
+        </div>
+        <div class="commute-panel" data-mode="car" role="tabpanel">
+          <div class="field-grid">
+            <div class="field">
+              <label for="c-car-miles">Miles each way per day</label>
+              <input type="number" id="c-car-miles" data-key="milesPerDay" min="0" step="1" value="10">
+            </div>
+            <div class="field">
+              <label for="c-car-mpg">Fuel efficiency (MPG)</label>
+              <input type="number" id="c-car-mpg" data-key="mpg" min="1" step="1" value="35">
+            </div>
+            <div class="field">
+              <label for="c-car-fuel">Fuel price (pence/litre)</label>
+              <input type="number" id="c-car-fuel" data-key="fuelPencePerLitre" min="0" step="1" value="155">
+            </div>
+            <div class="field">
+              <label for="c-car-parking">Daily parking cost <span class="hint">(optional)</span></label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="c-car-parking" data-key="parkingPerDay" min="0" step="0.5" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="train" hidden role="tabpanel">
+          <div class="field">
+            <label for="c-train-type">Ticket type</label>
+            <select id="c-train-type" data-key="ticketType">
+              <option value="season">Season ticket</option>
+              <option value="daily">Daily ticket</option>
+            </select>
+          </div>
+          <div id="c-train-season-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="c-train-cost">Ticket cost</label>
+                <div class="input-prefix">
+                  <span>£</span>
+                  <input type="number" id="c-train-cost" data-key="cost" min="0" step="1" value="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="c-train-period">Period</label>
+                <select id="c-train-period" data-key="period">
+                  <option value="annual">Annual</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="c-train-daily-section" hidden>
+            <div class="field">
+              <label for="c-train-daily-cost">Daily ticket cost (return)</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="c-train-daily-cost" data-key="dailyCost" min="0" step="0.50" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="bus" hidden role="tabpanel">
+          <div class="field-grid">
+            <div class="field">
+              <label for="c-bus-cost">Pass cost</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="c-bus-cost" data-key="cost" min="0" step="1" value="0">
+              </div>
+            </div>
+            <div class="field">
+              <label for="c-bus-period">Period</label>
+              <select id="c-bus-period" data-key="period">
+                <option value="annual">Annual</option>
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="cycling" hidden role="tabpanel">
+          <div class="field">
+            <label for="c-cycling-maintenance">Annual maintenance budget <span class="hint">(optional)</span></label>
+            <div class="input-prefix">
+              <span>£</span>
+              <input type="number" id="c-cycling-maintenance" data-key="maintenancePerYear" min="0" step="10" value="0">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /job-col c -->
+
+    <!-- ── Compare results table (hidden in 1-job mode) ── -->
     <div class="compare-results" hidden aria-live="polite">
       <div class="card compare-card">
         <h2>Comparison <span class="tax-year">2025/26</span></h2>
@@ -393,6 +552,7 @@
               <th></th>
               <th class="col-a">Job A</th>
               <th class="col-b">Job B</th>
+              <th class="col-c">Job C</th>
               <th class="col-diff">Difference</th>
             </tr>
           </thead>
@@ -401,53 +561,61 @@
               <td>Gross salary</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
-            <tr class="cmp-divider"><td colspan="4"><hr></td></tr>
+            <tr class="cmp-divider"><td colspan="10"><hr></td></tr>
             <tr id="cmp-tax" class="cmp-deduction">
               <td>Income tax</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
             <tr id="cmp-ni" class="cmp-deduction">
               <td>National Insurance</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
             <tr id="cmp-pension" class="cmp-deduction">
               <td>Pension</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
-            <tr class="cmp-divider"><td colspan="4"><hr></td></tr>
+            <tr class="cmp-divider"><td colspan="10"><hr></td></tr>
             <tr id="cmp-takehome" class="cmp-subtotal">
               <td>Take-home pay</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
-            <tr class="cmp-spacer"><td colspan="4"></td></tr>
+            <tr class="cmp-spacer"><td colspan="10"></td></tr>
             <tr id="cmp-commute" class="cmp-deduction">
               <td>Commuting cost</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
-            <tr class="cmp-divider"><td colspan="4"><hr></td></tr>
+            <tr class="cmp-divider"><td colspan="10"><hr></td></tr>
             <tr id="cmp-effective" class="cmp-effective">
               <td>Effective net pay</td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
-            <tr class="cmp-spacer"><td colspan="4"></td></tr>
+            <tr class="cmp-spacer"><td colspan="10"></td></tr>
             <tr id="cmp-remote-equiv" class="cmp-remote-equiv">
               <td>Remote equivalent salary <span class="hint">(no commute)</span></td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
           </tbody>
