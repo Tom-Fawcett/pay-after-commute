@@ -87,20 +87,29 @@ main {
   padding-bottom: .25rem;
 }
 
-.compare-btn {
-  background: none;
+.mode-toggle {
+  display: flex;
   border: 1.5px solid var(--border);
-  border-radius: 6px;
-  padding: .4rem .85rem;
+  border-radius: 8px;
+  overflow: hidden;
+  width: fit-content;
+}
+
+.mode-btn {
+  background: var(--bg);
+  border: none;
+  border-right: 1.5px solid var(--border);
+  padding: .4rem 1rem;
   font-size: .85rem;
   font-family: inherit;
   color: var(--muted);
   cursor: pointer;
-  transition: border-color .12s, color .12s, background .12s;
+  transition: background .12s, color .12s;
 }
 
-.compare-btn:hover { border-color: var(--accent); color: var(--accent); }
-.compare-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+.mode-btn:last-child { border-right: none; }
+.mode-btn:hover { background: var(--accent-light); color: var(--accent); }
+.mode-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
 
 .compare-results { grid-column: 1 / -1; }
 
@@ -109,6 +118,11 @@ main {
     grid-template-columns: 1fr 1fr;
     max-width: 1200px;
   }
+
+  main.compare-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+    max-width: 1400px;
+  }
 }
 
 /* ── Job labels ─────────────────────────────────────────────────────────────── */
@@ -116,9 +130,7 @@ main {
 .job-label {
   display: none;
   font-size: .75rem;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-weight: 600;
   padding: .2rem .6rem;
   border-radius: 4px;
   margin-bottom: .75rem;
@@ -129,6 +141,7 @@ main {
 
 .job-col[data-slot="a"] .job-label { background: var(--accent-light); color: var(--accent); }
 .job-col[data-slot="b"] .job-label { background: #CCFBF1; color: #0D9488; }
+.job-col[data-slot="c"] .job-label { background: #FEF3C7; color: #B45309; }
 
 /* ── Compare results table ──────────────────────────────────────────────────── */
 
@@ -147,14 +160,13 @@ main {
   font-size: .75rem;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: .04em;
   white-space: nowrap;
 }
 
 .compare-table th:first-child { text-align: left; }
 .compare-table th.col-a { color: var(--accent); }
 .compare-table th.col-b { color: #0D9488; }
+.compare-table th.col-c { color: #B45309; }
 
 .compare-table td {
   padding: .4rem .5rem;
