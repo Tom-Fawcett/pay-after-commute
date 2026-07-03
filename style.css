@@ -1,0 +1,509 @@
+/* ── Reset & base ──────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --accent:       #4F46E5;
+  --accent-light: #EEF2FF;
+  --text:         #111827;
+  --muted:        #6B7280;
+  --border:       #E5E7EB;
+  --bg:           #F9FAFB;
+  --card:         #FFFFFF;
+  --deduction:    #6B7280;
+  --positive:     #059669;
+  --negative:     #DC2626;
+  --radius:       10px;
+  --shadow:       0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ────────────────────────────────────────────────────────────────── */
+
+header {
+  background: var(--accent);
+  color: #fff;
+  padding: 2rem 1.5rem;
+}
+
+.header-inner {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.subtitle {
+  margin-top: .25rem;
+  font-size: .95rem;
+  opacity: .85;
+}
+
+/* ── Layout ────────────────────────────────────────────────────────────────── */
+
+main {
+  flex: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 1.5rem 1rem 3rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 680px) {
+  main {
+    grid-template-columns: 1fr 340px;
+    padding: 2rem 1.5rem 3rem;
+  }
+
+  .results {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* ── Compare mode layout ────────────────────────────────────────────────────── */
+
+.compare-bar {
+  grid-column: 1 / -1;
+  padding-bottom: .25rem;
+}
+
+.compare-btn {
+  background: none;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: .4rem .85rem;
+  font-size: .85rem;
+  font-family: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+
+.compare-btn:hover { border-color: var(--accent); color: var(--accent); }
+.compare-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+.compare-results { grid-column: 1 / -1; }
+
+@media (min-width: 680px) {
+  main.compare-active {
+    grid-template-columns: 1fr 1fr;
+    max-width: 1200px;
+  }
+}
+
+/* ── Job labels ─────────────────────────────────────────────────────────────── */
+
+.job-label {
+  display: none;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: .2rem .6rem;
+  border-radius: 4px;
+  margin-bottom: .75rem;
+  width: fit-content;
+}
+
+.compare-active .job-label { display: block; }
+
+.job-col[data-slot="a"] .job-label { background: var(--accent-light); color: var(--accent); }
+.job-col[data-slot="b"] .job-label { background: #CCFBF1; color: #0D9488; }
+
+/* ── Compare results table ──────────────────────────────────────────────────── */
+
+.compare-card { overflow-x: auto; }
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+  min-width: 460px;
+}
+
+.compare-table th {
+  text-align: right;
+  padding: .35rem .5rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.compare-table th:first-child { text-align: left; }
+.compare-table th.col-a { color: var(--accent); }
+.compare-table th.col-b { color: #0D9488; }
+
+.compare-table td {
+  padding: .4rem .5rem;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.compare-table td:first-child { text-align: left; color: var(--muted); }
+
+.compare-table .amount {
+  display: block;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.compare-table .monthly {
+  display: block;
+  font-size: .75rem;
+  color: var(--muted);
+  opacity: .7;
+}
+
+.cmp-main td:first-child,
+.cmp-subtotal td:first-child { color: var(--text); }
+
+.cmp-main .amount,
+.cmp-subtotal .amount { color: var(--text); }
+
+.cmp-subtotal td:first-child { font-weight: 600; }
+.cmp-subtotal .amount { font-weight: 600; }
+
+.cmp-effective td:first-child { font-weight: 700; color: var(--text); }
+.cmp-effective .amount { font-weight: 700; font-size: 1rem; color: var(--text); }
+
+.cmp-remote-equiv td:first-child { color: var(--muted); }
+.cmp-remote-equiv .amount { font-weight: 600; color: var(--text); }
+
+.cmp-divider td { padding: .15rem 0; }
+.cmp-divider hr { border: none; border-top: 1px solid var(--border); }
+.cmp-spacer td { height: .5rem; }
+
+.diff { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.diff.positive { color: var(--positive); }
+.diff.negative { color: var(--negative); }
+
+/* ── Cards ─────────────────────────────────────────────────────────────────── */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+}
+
+.card + .card { margin-top: 1.25rem; }
+
+.card h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* ── Form fields ───────────────────────────────────────────────────────────── */
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.field:last-child { margin-bottom: 0; }
+
+label {
+  display: block;
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: .35rem;
+}
+
+.hint {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+input[type="number"],
+select {
+  width: 100%;
+  padding: .55rem .75rem;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  font-size: .95rem;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--card);
+  transition: border-color .15s;
+  appearance: none;
+}
+
+input[type="number"]:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+/* Remove number spinner */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+
+.input-prefix,
+.input-suffix {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.input-prefix span,
+.input-suffix span {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  padding: .55rem .65rem;
+  font-size: .9rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.input-prefix span {
+  border-right: none;
+  border-radius: 6px 0 0 6px;
+}
+
+.input-prefix input {
+  border-radius: 0 6px 6px 0;
+}
+
+.input-suffix input {
+  border-radius: 6px 0 0 6px;
+}
+
+.input-suffix span {
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+}
+
+select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .75rem center;
+  padding-right: 2rem;
+}
+
+/* ── Field hint + derived ──────────────────────────────────────────────────── */
+
+.field-hint {
+  margin-top: .3rem;
+  font-size: .78rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.derived {
+  margin-top: 1rem;
+  font-size: .85rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .45rem .75rem;
+}
+
+.derived strong {
+  color: var(--text);
+}
+
+/* ── Train sub-sections ────────────────────────────────────────────────────── */
+
+#train-season-section,
+#train-daily-section {
+  margin-top: 1rem;
+}
+
+/* ── Field grid (car inputs) ───────────────────────────────────────────────── */
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem 1rem;
+}
+
+@media (max-width: 420px) {
+  .field-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Pension row ───────────────────────────────────────────────────────────── */
+
+.pension-row {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+}
+
+.radio-toggle {
+  display: flex;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.radio-opt input[type="radio"] { display: none; }
+
+.radio-opt span {
+  display: block;
+  padding: .55rem .85rem;
+  font-size: .9rem;
+  cursor: pointer;
+  background: var(--bg);
+  color: var(--muted);
+  user-select: none;
+  transition: background .12s, color .12s;
+}
+
+.radio-opt input:checked + span {
+  background: var(--accent);
+  color: #fff;
+}
+
+.pension-row .input-suffix { flex: 1; }
+
+/* ── Tabs ──────────────────────────────────────────────────────────────────── */
+
+.tabs {
+  display: flex;
+  gap: .375rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: .4rem .85rem;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  font-size: .85rem;
+  font-family: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+
+.tab-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tab-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── Results ───────────────────────────────────────────────────────────────── */
+
+.tax-year {
+  margin-left: auto;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: .2rem .5rem;
+  border-radius: 4px;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9rem;
+}
+
+.results-table td {
+  padding: .45rem 0;
+  vertical-align: middle;
+}
+
+.results-table .amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.results-table .monthly {
+  text-align: right;
+  font-size: .78rem;
+  color: var(--muted);
+  padding-left: .5rem;
+  white-space: nowrap;
+}
+
+.row-main td:first-child { color: var(--muted); font-weight: 500; }
+.row-main .amount { color: var(--text); }
+
+.row-deduction td:first-child { color: var(--deduction); }
+.row-deduction .amount { color: var(--deduction); }
+.row-deduction .amount::before { content: '−'; }
+
+.row-divider td { padding: .2rem 0; }
+.row-divider hr { border: none; border-top: 1px solid var(--border); }
+
+.row-subtotal td:first-child { font-weight: 600; }
+.row-subtotal .amount { font-weight: 600; color: var(--text); }
+
+.row-spacer td { height: .75rem; }
+
+.row-effective td:first-child { font-weight: 700; }
+.row-effective .amount {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--positive);
+}
+
+.row-remote-equiv td:first-child { color: var(--muted); }
+.row-remote-equiv .amount { font-weight: 600; color: var(--text); }
+
+.row-effective.negative .amount { color: var(--negative); }
+
+.disclaimer {
+  margin-top: 1.25rem;
+  font-size: .75rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────────── */
+
+footer {
+  text-align: center;
+  padding: 1.25rem 1rem;
+  font-size: .8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}

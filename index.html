@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commute Cost Calculator – UK Salary</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Commute Cost Calculator</h1>
+      <p class="subtitle">See your real take-home pay after commuting costs – UK 2025/26</p>
+    </div>
+  </header>
+
+  <main>
+    <!-- Compare toggle bar -->
+    <div class="compare-bar">
+      <button id="compare-toggle" class="compare-btn">Compare two jobs</button>
+    </div>
+
+    <!-- ── Job A (existing cards) ── -->
+    <div class="job-col" data-slot="a">
+      <p class="job-label">Job A</p>
+
+      <!-- Salary -->
+      <div class="card" id="salary-section">
+        <h2>Salary</h2>
+        <div class="field">
+          <label for="gross">Annual gross salary</label>
+          <div class="input-prefix">
+            <span>£</span>
+            <input type="number" id="gross" min="0" step="1000" value="35000" placeholder="35000">
+          </div>
+        </div>
+        <div class="field">
+          <label>Pension contribution <span class="hint">(salary sacrifice)</span></label>
+          <div class="pension-row">
+            <div class="radio-toggle">
+              <label class="radio-opt">
+                <input type="radio" name="pensionType" value="percent" checked>
+                <span>%</span>
+              </label>
+              <label class="radio-opt">
+                <input type="radio" name="pensionType" value="fixed">
+                <span>£</span>
+              </label>
+            </div>
+            <div class="input-suffix">
+              <input type="number" id="pension" min="0" step="0.5" value="5" placeholder="5">
+              <span id="pension-label-unit">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Working pattern -->
+      <div class="card" id="working-pattern">
+        <h2>Working pattern</h2>
+        <div class="field-grid">
+          <div class="field">
+            <label for="office-days">Days in office per week</label>
+            <input type="number" id="office-days" min="1" max="5" step="1" value="5">
+          </div>
+          <div class="field">
+            <label for="days-off">Days off per year</label>
+            <input type="number" id="days-off" min="0" max="260" step="1" value="33">
+            <p class="field-hint">Include annual leave, bank holidays, and any estimated sick days</p>
+          </div>
+        </div>
+        <p class="derived">Commuting days/year: <strong id="commute-days-display">—</strong></p>
+      </div>
+
+      <!-- Commute -->
+      <div class="card">
+        <h2>Commute</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-mode="car" role="tab" aria-selected="true">Car</button>
+          <button class="tab-btn" data-mode="train" role="tab" aria-selected="false">Train / Tube</button>
+          <button class="tab-btn" data-mode="bus" role="tab" aria-selected="false">Bus / Coach</button>
+          <button class="tab-btn" data-mode="cycling" role="tab" aria-selected="false">Cycling</button>
+        </div>
+        <div class="commute-panel" data-mode="car" role="tabpanel">
+          <div class="field-grid">
+            <div class="field">
+              <label for="car-miles">Miles each way per day</label>
+              <input type="number" id="car-miles" data-key="milesPerDay" min="0" step="1" value="10">
+            </div>
+            <div class="field">
+              <label for="car-mpg">Fuel efficiency (MPG)</label>
+              <input type="number" id="car-mpg" data-key="mpg" min="1" step="1" value="35">
+            </div>
+            <div class="field">
+              <label for="car-fuel">Fuel price (pence/litre)</label>
+              <input type="number" id="car-fuel" data-key="fuelPencePerLitre" min="0" step="1" value="155">
+            </div>
+            <div class="field">
+              <label for="car-parking">Daily parking cost <span class="hint">(optional)</span></label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="car-parking" data-key="parkingPerDay" min="0" step="0.5" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="train" hidden role="tabpanel">
+          <div class="field">
+            <label for="train-type">Ticket type</label>
+            <select id="train-type" data-key="ticketType">
+              <option value="season">Season ticket</option>
+              <option value="daily">Daily ticket</option>
+            </select>
+          </div>
+          <div id="train-season-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="train-cost">Ticket cost</label>
+                <div class="input-prefix">
+                  <span>£</span>
+                  <input type="number" id="train-cost" data-key="cost" min="0" step="1" value="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="train-period">Period</label>
+                <select id="train-period" data-key="period">
+                  <option value="annual">Annual</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="train-daily-section" hidden>
+            <div class="field">
+              <label for="train-daily-cost">Daily ticket cost (return)</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="train-daily-cost" data-key="dailyCost" min="0" step="0.50" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="bus" hidden role="tabpanel">
+          <div class="field-grid">
+            <div class="field">
+              <label for="bus-cost">Pass cost</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="bus-cost" data-key="cost" min="0" step="1" value="0">
+              </div>
+            </div>
+            <div class="field">
+              <label for="bus-period">Period</label>
+              <select id="bus-period" data-key="period">
+                <option value="annual">Annual</option>
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="cycling" hidden role="tabpanel">
+          <div class="field">
+            <label for="cycling-maintenance">Annual maintenance budget <span class="hint">(optional)</span></label>
+            <div class="input-prefix">
+              <span>£</span>
+              <input type="number" id="cycling-maintenance" data-key="maintenancePerYear" min="0" step="10" value="0">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /job-col a -->
+
+    <!-- ── Single-mode results ── -->
+    <aside class="results" aria-label="Calculation results" aria-live="polite">
+      <div class="card results-card">
+        <h2>Results <span class="tax-year">2025/26</span></h2>
+        <table class="results-table">
+          <tbody>
+            <tr id="row-gross" class="row-main">
+              <td>Gross salary</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-divider"><td colspan="3"><hr></td></tr>
+            <tr id="row-tax" class="row-deduction">
+              <td>Income tax</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr id="row-ni" class="row-deduction">
+              <td>National Insurance</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr id="row-pension" class="row-deduction" style="display:none">
+              <td>Pension</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-divider"><td colspan="3"><hr></td></tr>
+            <tr id="row-takehome" class="row-subtotal">
+              <td>Take-home pay</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-spacer"><td colspan="3"></td></tr>
+            <tr id="row-commute" class="row-deduction">
+              <td>Commuting cost</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-divider"><td colspan="3"><hr></td></tr>
+            <tr id="row-effective" class="row-effective">
+              <td>Effective net pay</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-spacer"><td colspan="3"></td></tr>
+            <tr id="row-remote-equiv" class="row-remote-equiv">
+              <td>Remote equivalent salary <span class="hint">(no commute)</span></td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="disclaimer">Estimates only. Does not include student loans, benefits in kind, or other deductions.</p>
+      </div>
+    </aside>
+
+    <!-- ── Job B (hidden in single mode) ── -->
+    <div class="job-col" data-slot="b" hidden>
+      <p class="job-label">Job B</p>
+
+      <!-- Salary B -->
+      <div class="card" id="b-salary-section">
+        <h2>Salary</h2>
+        <div class="field">
+          <label for="b-gross">Annual gross salary</label>
+          <div class="input-prefix">
+            <span>£</span>
+            <input type="number" id="b-gross" min="0" step="1000" value="35000" placeholder="35000">
+          </div>
+        </div>
+        <div class="field">
+          <label>Pension contribution <span class="hint">(salary sacrifice)</span></label>
+          <div class="pension-row">
+            <div class="radio-toggle">
+              <label class="radio-opt">
+                <input type="radio" name="b-pensionType" value="percent" checked>
+                <span>%</span>
+              </label>
+              <label class="radio-opt">
+                <input type="radio" name="b-pensionType" value="fixed">
+                <span>£</span>
+              </label>
+            </div>
+            <div class="input-suffix">
+              <input type="number" id="b-pension" min="0" step="0.5" value="5" placeholder="5">
+              <span id="b-pension-label-unit">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Working pattern B -->
+      <div class="card" id="b-working-pattern">
+        <h2>Working pattern</h2>
+        <div class="field-grid">
+          <div class="field">
+            <label for="b-office-days">Days in office per week</label>
+            <input type="number" id="b-office-days" min="1" max="5" step="1" value="5">
+          </div>
+          <div class="field">
+            <label for="b-days-off">Days off per year</label>
+            <input type="number" id="b-days-off" min="0" max="260" step="1" value="33">
+            <p class="field-hint">Include annual leave, bank holidays, and any estimated sick days</p>
+          </div>
+        </div>
+        <p class="derived">Commuting days/year: <strong id="b-commute-days-display">—</strong></p>
+      </div>
+
+      <!-- Commute B -->
+      <div class="card">
+        <h2>Commute</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-mode="car" role="tab" aria-selected="true">Car</button>
+          <button class="tab-btn" data-mode="train" role="tab" aria-selected="false">Train / Tube</button>
+          <button class="tab-btn" data-mode="bus" role="tab" aria-selected="false">Bus / Coach</button>
+          <button class="tab-btn" data-mode="cycling" role="tab" aria-selected="false">Cycling</button>
+        </div>
+        <div class="commute-panel" data-mode="car" role="tabpanel">
+          <div class="field-grid">
+            <div class="field">
+              <label for="b-car-miles">Miles each way per day</label>
+              <input type="number" id="b-car-miles" data-key="milesPerDay" min="0" step="1" value="10">
+            </div>
+            <div class="field">
+              <label for="b-car-mpg">Fuel efficiency (MPG)</label>
+              <input type="number" id="b-car-mpg" data-key="mpg" min="1" step="1" value="35">
+            </div>
+            <div class="field">
+              <label for="b-car-fuel">Fuel price (pence/litre)</label>
+              <input type="number" id="b-car-fuel" data-key="fuelPencePerLitre" min="0" step="1" value="155">
+            </div>
+            <div class="field">
+              <label for="b-car-parking">Daily parking cost <span class="hint">(optional)</span></label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="b-car-parking" data-key="parkingPerDay" min="0" step="0.5" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="train" hidden role="tabpanel">
+          <div class="field">
+            <label for="b-train-type">Ticket type</label>
+            <select id="b-train-type" data-key="ticketType">
+              <option value="season">Season ticket</option>
+              <option value="daily">Daily ticket</option>
+            </select>
+          </div>
+          <div id="b-train-season-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="b-train-cost">Ticket cost</label>
+                <div class="input-prefix">
+                  <span>£</span>
+                  <input type="number" id="b-train-cost" data-key="cost" min="0" step="1" value="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="b-train-period">Period</label>
+                <select id="b-train-period" data-key="period">
+                  <option value="annual">Annual</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="b-train-daily-section" hidden>
+            <div class="field">
+              <label for="b-train-daily-cost">Daily ticket cost (return)</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="b-train-daily-cost" data-key="dailyCost" min="0" step="0.50" value="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="bus" hidden role="tabpanel">
+          <div class="field-grid">
+            <div class="field">
+              <label for="b-bus-cost">Pass cost</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="b-bus-cost" data-key="cost" min="0" step="1" value="0">
+              </div>
+            </div>
+            <div class="field">
+              <label for="b-bus-period">Period</label>
+              <select id="b-bus-period" data-key="period">
+                <option value="annual">Annual</option>
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="commute-panel" data-mode="cycling" hidden role="tabpanel">
+          <div class="field">
+            <label for="b-cycling-maintenance">Annual maintenance budget <span class="hint">(optional)</span></label>
+            <div class="input-prefix">
+              <span>£</span>
+              <input type="number" id="b-cycling-maintenance" data-key="maintenancePerYear" min="0" step="10" value="0">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /job-col b -->
+
+    <!-- ── Compare results table (hidden in single mode) ── -->
+    <div class="compare-results" hidden aria-live="polite">
+      <div class="card compare-card">
+        <h2>Comparison <span class="tax-year">2025/26</span></h2>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="col-a">Job A</th>
+              <th class="col-b">Job B</th>
+              <th class="col-diff">Difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="cmp-gross" class="cmp-main">
+              <td>Gross salary</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr class="cmp-divider"><td colspan="4"><hr></td></tr>
+            <tr id="cmp-tax" class="cmp-deduction">
+              <td>Income tax</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr id="cmp-ni" class="cmp-deduction">
+              <td>National Insurance</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr id="cmp-pension" class="cmp-deduction">
+              <td>Pension</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr class="cmp-divider"><td colspan="4"><hr></td></tr>
+            <tr id="cmp-takehome" class="cmp-subtotal">
+              <td>Take-home pay</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr class="cmp-spacer"><td colspan="4"></td></tr>
+            <tr id="cmp-commute" class="cmp-deduction">
+              <td>Commuting cost</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr class="cmp-divider"><td colspan="4"><hr></td></tr>
+            <tr id="cmp-effective" class="cmp-effective">
+              <td>Effective net pay</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+            <tr class="cmp-spacer"><td colspan="4"></td></tr>
+            <tr id="cmp-remote-equiv" class="cmp-remote-equiv">
+              <td>Remote equivalent salary <span class="hint">(no commute)</span></td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="disclaimer">Estimates only. Does not include student loans, benefits in kind, or other deductions.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>UK 2025/26 tax rates &middot; Salary sacrifice pension assumed &middot; England/Wales/Northern Ireland rates</p>
+  </footer>
+</body>
+</html>
