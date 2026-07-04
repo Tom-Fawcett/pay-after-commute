@@ -97,6 +97,23 @@ describe('calculateTax — personal allowance taper', () => {
     const r = calculateTax(125140, 0);
     closeTo(r.incomeTax, 40002);
   });
+
+  it('£100,000: exactly at taper start, PA still full (£12,570)', () => {
+    // taxableGross === TAPER_START, so PA is untouched
+    const r = calculateTax(100000, 0);
+    closeTo(r.incomeTax, 27432);
+    closeTo(r.nationalInsurance, 4010.60);
+    closeTo(r.netPay, 68557.40);
+  });
+});
+
+describe('calculateTax — very high salary', () => {
+  it('£500,000 gross: PA fully withdrawn, deep into additional rate band', () => {
+    const r = calculateTax(500000, 0);
+    closeTo(r.incomeTax, 208689);
+    closeTo(r.nationalInsurance, 12010.60);
+    closeTo(r.netPay, 279300.40);
+  });
 });
 
 // ── findRemoteEquivalentGross ─────────────────────────────────────────────────
