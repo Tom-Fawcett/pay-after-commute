@@ -109,7 +109,7 @@ function setCmpCell(rowId, colClass, annual, isDeduction) {
   const cell = row.querySelector(colClass);
   if (!cell) return;
   cell.querySelector('.amount').textContent = (isDeduction ? '−' : '') + fmt(annual);
-  cell.querySelector('.monthly').textContent = fmtMo(annual);
+  cell.querySelector('.monthly').textContent = (isDeduction ? '−' : '') + fmtMo(annual);
 }
 
 function setCmpDiff(rowId, diff, sign) {

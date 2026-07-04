@@ -197,6 +197,7 @@ main > * {
   font-size: .75rem;
   color: var(--muted);
   opacity: .7;
+  white-space: nowrap;
 }
 
 .cmp-main td:first-child,
