@@ -24,7 +24,7 @@ Tests cover `js/tax.js` and `js/commute.js`. Exit code is non-zero on any failur
 
 Vanilla HTML/CSS/ES-module JS. Three JS files imported via `<script type="module">`:
 
-- `js/tax.js` — UK income tax + NI calculation engine. All 2025/26 rates are hardcoded as constants at the top. Export: `calculateTax(grossSalary, pensionAmount)`.
+- `js/tax.js` — UK income tax + NI calculation engine. All 2025/26 rates are hardcoded as constants at the top. Export: `calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false)`.
 - `js/commute.js` — Commute cost logic for car, train, bus, cycling modes. Export: `calculateCommuteCost(mode, inputs)`.
 - `js/main.js` — DOM wiring, live updates on every `input` event, `localStorage` persistence.
 
@@ -39,7 +39,17 @@ All state is read directly from the DOM on each update — there is no separate 
 - NI: 8% on £12,570–£50,270, 2% above
 - Pension treated as salary sacrifice (reduces both taxable income and NI-able earnings)
 
+## Student loan repayment
+
+- Plan 1: £26,065 threshold, 9%
+- Plan 2: £28,470 threshold, 9%
+- Plan 4 (Scotland-domiciled loan): £32,745 threshold, 9%
+- Plan 5: £25,000 threshold, 9% — takes effect April 2026, ahead of this app's "2025/26" labeling; this is intentional, not a bug
+- Postgraduate Loan: £21,000 threshold, 6% — stackable with any plan above (calculated independently, then summed)
+- Deduction base: same post-salary-sacrifice earnings figure used for NI
+
 ## Verification numbers
 
 - £50,000 gross, no pension → income tax ≈ £7,486, NI ≈ £2,994, take-home ≈ £39,520
 - Car: 10 miles/day, 40 MPG, 155p/litre, 232 days → annual fuel ≈ £817
+- £35,000 gross, Plan 2 + postgraduate loan → student loan deduction ≈ £1,427.70

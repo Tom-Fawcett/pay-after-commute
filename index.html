@@ -62,6 +62,22 @@
             </div>
           </div>
         </div>
+        <div class="field">
+          <label for="student-loan-plan">Student loan plan</label>
+          <select id="student-loan-plan">
+            <option value="none" selected>None</option>
+            <option value="plan1">Plan 1</option>
+            <option value="plan2">Plan 2</option>
+            <option value="plan4">Plan 4 (Scotland)</option>
+            <option value="plan5">Plan 5</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="checkbox-opt">
+            <input type="checkbox" id="postgrad-loan">
+            <span>Also repaying a postgraduate loan</span>
+          </label>
+        </div>
       </div>
 
       <div class="card" id="working-pattern">
@@ -206,6 +222,11 @@
               <td class="amount">—</td>
               <td class="monthly"></td>
             </tr>
+            <tr id="row-student-loan" class="row-deduction" style="display:none">
+              <td>Student loan</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
             <tr class="row-divider"><td colspan="3"><hr></td></tr>
             <tr id="row-takehome" class="row-subtotal">
               <td>Take-home pay</td>
@@ -232,7 +253,7 @@
             </tr>
           </tbody>
         </table>
-        <p class="disclaimer">Estimates only. Does not include student loans, benefits in kind, or other deductions.</p>
+        <p class="disclaimer">Estimates only. Does not include benefits in kind or other deductions.</p>
       </div>
     </aside>
 
@@ -271,6 +292,22 @@
               <span id="b-pension-label-unit">%</span>
             </div>
           </div>
+        </div>
+        <div class="field">
+          <label for="b-student-loan-plan">Student loan plan</label>
+          <select id="b-student-loan-plan">
+            <option value="none" selected>None</option>
+            <option value="plan1">Plan 1</option>
+            <option value="plan2">Plan 2</option>
+            <option value="plan4">Plan 4 (Scotland)</option>
+            <option value="plan5">Plan 5</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="checkbox-opt">
+            <input type="checkbox" id="b-postgrad-loan">
+            <span>Also repaying a postgraduate loan</span>
+          </label>
         </div>
       </div>
 
@@ -424,6 +461,22 @@
               <span id="c-pension-label-unit">%</span>
             </div>
           </div>
+        </div>
+        <div class="field">
+          <label for="c-student-loan-plan">Student loan plan</label>
+          <select id="c-student-loan-plan">
+            <option value="none" selected>None</option>
+            <option value="plan1">Plan 1</option>
+            <option value="plan2">Plan 2</option>
+            <option value="plan4">Plan 4 (Scotland)</option>
+            <option value="plan5">Plan 5</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="checkbox-opt">
+            <input type="checkbox" id="c-postgrad-loan">
+            <span>Also repaying a postgraduate loan</span>
+          </label>
         </div>
       </div>
 
@@ -586,6 +639,13 @@
               <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
+            <tr id="cmp-student-loan" class="cmp-deduction">
+              <td>Student loan</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
             <tr class="cmp-divider"><td colspan="10"><hr></td></tr>
             <tr id="cmp-takehome" class="cmp-subtotal">
               <td>Take-home pay</td>
@@ -620,7 +680,7 @@
             </tr>
           </tbody>
         </table>
-        <p class="disclaimer">Estimates only. Does not include student loans, benefits in kind, or other deductions.</p>
+        <p class="disclaimer">Estimates only. Does not include benefits in kind or other deductions.</p>
       </div>
     </div>
 

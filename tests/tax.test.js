@@ -116,6 +116,60 @@ describe('calculateTax — very high salary', () => {
   });
 });
 
+describe('calculateTax — student loan, no plan', () => {
+  it('backward-compatible 2-arg call: studentLoan is 0', () => {
+    const r = calculateTax(30000, 0);
+    assert.equal(r.studentLoan, 0);
+  });
+});
+
+describe('calculateTax — student loan plans', () => {
+  it('Plan 1 @ £30,000: (30000-26065) × 9% = £354.15', () => {
+    const r = calculateTax(30000, 0, 'plan1', false);
+    closeTo(r.studentLoan, 354.15);
+    closeTo(r.netPay, 25119.60 - 354.15);
+  });
+
+  it('Plan 2 @ £35,000: (35000-28470) × 9% = £587.70', () => {
+    const r = calculateTax(35000, 0, 'plan2', false);
+    closeTo(r.studentLoan, 587.70);
+  });
+
+  it('Plan 4 (Scotland) @ £40,000: (40000-32745) × 9% = £652.95', () => {
+    const r = calculateTax(40000, 0, 'plan4', false);
+    closeTo(r.studentLoan, 652.95);
+  });
+
+  it('Plan 5 @ £30,000: (30000-25000) × 9% = £450', () => {
+    const r = calculateTax(30000, 0, 'plan5', false);
+    closeTo(r.studentLoan, 450);
+  });
+
+  it('below threshold: earnings under the plan threshold owe nothing', () => {
+    const r = calculateTax(20000, 0, 'plan2', false);
+    assert.equal(r.studentLoan, 0);
+  });
+});
+
+describe('calculateTax — postgraduate loan', () => {
+  it('postgrad alone @ £25,000: (25000-21000) × 6% = £240', () => {
+    const r = calculateTax(25000, 0, 'none', true);
+    closeTo(r.studentLoan, 240);
+  });
+
+  it('postgrad stacked with Plan 2 @ £35,000: £587.70 + £840 = £1,427.70', () => {
+    const r = calculateTax(35000, 0, 'plan2', true);
+    closeTo(r.studentLoan, 1427.70);
+  });
+});
+
+describe('calculateTax — unrecognized student loan plan', () => {
+  it('falls back to no deduction', () => {
+    const r = calculateTax(30000, 0, 'bogus', false);
+    assert.equal(r.studentLoan, 0);
+  });
+});
+
 // ── findRemoteEquivalentGross ─────────────────────────────────────────────────
 
 describe('findRemoteEquivalentGross', () => {
@@ -157,6 +211,14 @@ describe('findRemoteEquivalentGross', () => {
     const effectiveNet = netPay - 2040; // train daily commute
     const result = findRemoteEquivalentGross(effectiveNet, 0);
     const check = calculateTax(result, 0);
+    closeTo(check.netPay, effectiveNet, 1);
+  });
+
+  it('round-trips correctly with a student loan plan active', () => {
+    const { netPay } = calculateTax(60000, 0, 'plan2', false);
+    const effectiveNet = netPay - 2040; // train daily commute
+    const result = findRemoteEquivalentGross(effectiveNet, 0, 'plan2', false);
+    const check = calculateTax(result, 0, 'plan2', false);
     closeTo(check.netPay, effectiveNet, 1);
   });
 });

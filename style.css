@@ -417,6 +417,27 @@ select {
 
 .pension-row .input-suffix { flex: 1; }
 
+/* ── Checkbox option ───────────────────────────────────────────────────────── */
+
+.checkbox-opt {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font-size: .9rem;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-opt input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* ── Tabs ──────────────────────────────────────────────────────────────────── */
 
 .tabs {

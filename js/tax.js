@@ -9,6 +9,16 @@ const NI_UPPER_EARNINGS_LIMIT = 50270;
 const NI_LOWER_RATE = 0.08;
 const NI_UPPER_RATE = 0.02;
 
+// UK student loan / postgraduate loan repayment thresholds (2025/26, Plan 5 effective April 2026)
+const STUDENT_LOAN_PLANS = {
+  plan1: { threshold: 26065, rate: 0.09 },
+  plan2: { threshold: 28470, rate: 0.09 },
+  plan4: { threshold: 32745, rate: 0.09 }, // Scotland-domiciled loan; independent of tax jurisdiction
+  plan5: { threshold: 25000, rate: 0.09 },
+};
+const POSTGRAD_LOAN_THRESHOLD = 21000;
+const POSTGRAD_LOAN_RATE = 0.06;
+
 function effectivePersonalAllowance(taxableGross) {
   if (taxableGross <= TAPER_START) return PERSONAL_ALLOWANCE;
   const reduction = Math.floor((taxableGross - TAPER_START) / 2);
@@ -58,43 +68,55 @@ function calculateNI(niableGross) {
   return ni;
 }
 
+function calculateStudentLoan(niableGross, plan, hasPostgradLoan) {
+  const planConfig = STUDENT_LOAN_PLANS[plan];
+  const planRepayment = planConfig ? Math.max(0, niableGross - planConfig.threshold) * planConfig.rate : 0;
+  const postgradRepayment = hasPostgradLoan ? Math.max(0, niableGross - POSTGRAD_LOAN_THRESHOLD) * POSTGRAD_LOAN_RATE : 0;
+  return planRepayment + postgradRepayment;
+}
+
 /**
  * @param {number} grossSalary  Annual gross salary in £
  * @param {number} pensionAmount  Annual pension contribution in £ (salary sacrifice)
- * @returns {{ incomeTax, nationalInsurance, pensionAmount, netPay }}
+ * @param {'none'|'plan1'|'plan2'|'plan4'|'plan5'} [studentLoanPlan]  Student loan repayment plan
+ * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
+ * @returns {{ incomeTax, nationalInsurance, pensionAmount, studentLoan, netPay }}
  */
-export function calculateTax(grossSalary, pensionAmount) {
+export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false) {
   const pension = Math.min(Math.max(0, pensionAmount), grossSalary);
   // Salary sacrifice: reduces both taxable income and NI-able earnings
   const taxableGross = grossSalary - pension;
 
   const incomeTax = calculateIncomeTax(taxableGross);
   const nationalInsurance = calculateNI(taxableGross);
-  const netPay = grossSalary - pension - incomeTax - nationalInsurance;
+  const studentLoan = calculateStudentLoan(taxableGross, studentLoanPlan, hasPostgradLoan);
+  const netPay = grossSalary - pension - incomeTax - nationalInsurance - studentLoan;
 
   return {
     incomeTax,
     nationalInsurance,
     pensionAmount: pension,
+    studentLoan,
     netPay,
   };
 }
 
 /**
  * Binary-search for the gross salary that yields targetNet take-home,
- * using the same pension setup as the job (so the comparison is like-for-like).
+ * using the same pension/student-loan setup as the job (so the comparison is like-for-like).
  * @param {number} targetNet
- * @param {'percent'|'fixed'} pensionType
- * @param {number} pensionValue  — percentage (0–100) or fixed £ amount
+ * @param {number} pensionAmount  Annual pension contribution in £ (salary sacrifice)
+ * @param {'none'|'plan1'|'plan2'|'plan4'|'plan5'} [studentLoanPlan]  Student loan repayment plan
+ * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
  * @returns {number} gross salary rounded to nearest £
  */
-export function findRemoteEquivalentGross(targetNet, pensionAmount) {
+export function findRemoteEquivalentGross(targetNet, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false) {
   let lo = Math.max(0, targetNet);
   let hi = Math.max(targetNet * 4, 200000);
 
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    const { netPay } = calculateTax(mid, pensionAmount);
+    const { netPay } = calculateTax(mid, pensionAmount, studentLoanPlan, hasPostgradLoan);
     if (netPay < targetNet) lo = mid;
     else hi = mid;
   }

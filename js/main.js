@@ -60,7 +60,10 @@ function readStateForSlot(slot) {
     commuteInputs[el.dataset.key] = val;
   });
 
-  return { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays };
+  const studentLoanPlan = elFor('student-loan-plan', slot)?.value || 'none';
+  const hasPostgradLoan = elFor('postgrad-loan', slot)?.checked || false;
+
+  return { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan };
 }
 
 // ── Render (single mode) ──────────────────────────────────────────────────────
@@ -74,25 +77,27 @@ function setRow(id, annual, showMo = true) {
 }
 
 function updateSingleMode() {
-  const { gross, pensionAmount, mode, commuteInputs, commuteDays } = readStateForSlot('a');
+  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan } = readStateForSlot('a');
 
   document.getElementById('commute-days-display').textContent = commuteDays;
 
-  const tax = calculateTax(gross, pensionAmount);
+  const tax = calculateTax(gross, pensionAmount, studentLoanPlan, hasPostgradLoan);
   const commute = calculateCommuteCost(mode, commuteInputs);
   const effectiveNet = tax.netPay - commute.annualCost;
-  const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount);
+  const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount, studentLoanPlan, hasPostgradLoan);
 
   setRow('row-gross',        gross,                 true);
   setRow('row-tax',          tax.incomeTax,         true);
   setRow('row-ni',           tax.nationalInsurance, true);
   setRow('row-pension',      tax.pensionAmount,     true);
+  setRow('row-student-loan', tax.studentLoan,       true);
   setRow('row-takehome',     tax.netPay,            true);
   setRow('row-commute',      commute.annualCost,    true);
   setRow('row-effective',    effectiveNet,          true);
   setRow('row-remote-equiv', remoteEquiv,           true);
 
   document.getElementById('row-pension').style.display = tax.pensionAmount > 0 ? '' : 'none';
+  document.getElementById('row-student-loan').style.display = tax.studentLoan > 0 ? '' : 'none';
   document.getElementById('row-effective').classList.toggle('negative', effectiveNet < 0);
 }
 
@@ -124,10 +129,10 @@ function setCmpDiff(rowId, diff, sign) {
 function updateCompareMode() {
   const slots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
   const states  = slots.map(s => readStateForSlot(s));
-  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount));
+  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount, s.studentLoanPlan, s.hasPostgradLoan));
   const commutes = states.map((s, i) => calculateCommuteCost(s.mode, s.commuteInputs));
   const effectives = taxes.map((t, i) => t.netPay - commutes[i].annualCost);
-  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount));
+  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount, states[i].studentLoanPlan, states[i].hasPostgradLoan));
 
   slots.forEach((s, i) => {
     const displayId = s === 'a' ? 'commute-days-display' : `${s}-commute-days-display`;
@@ -140,6 +145,7 @@ function updateCompareMode() {
     { id: 'cmp-tax',          vals: taxes.map(t => t.incomeTax),         ded: true,  sign: -1 },
     { id: 'cmp-ni',           vals: taxes.map(t => t.nationalInsurance), ded: true,  sign: -1 },
     { id: 'cmp-pension',      vals: taxes.map(t => t.pensionAmount),     ded: true,  sign: 0  },
+    { id: 'cmp-student-loan', vals: taxes.map(t => t.studentLoan),       ded: true,  sign: -1 },
     { id: 'cmp-takehome',     vals: taxes.map(t => t.netPay),            ded: false, sign: 1  },
     { id: 'cmp-commute',      vals: commutes.map(c => c.annualCost),     ded: true,  sign: -1 },
     { id: 'cmp-effective',    vals: effectives,                          ded: false, sign: 1  },
@@ -153,6 +159,9 @@ function updateCompareMode() {
 
   const showPension = taxes.some(t => t.pensionAmount > 0);
   document.getElementById('cmp-pension').style.display = showPension ? '' : 'none';
+
+  const showStudentLoan = taxes.some(t => t.studentLoan > 0);
+  document.getElementById('cmp-student-loan').style.display = showStudentLoan ? '' : 'none';
 }
 
 // ── Update dispatcher ─────────────────────────────────────────────────────────
@@ -229,6 +238,8 @@ function persistState() {
     officeDays:  document.getElementById('office-days').value,
     daysOff:     document.getElementById('days-off').value,
     mode:        colFor('a').querySelector('.tab-btn.active')?.dataset.mode,
+    studentLoanPlan: document.getElementById('student-loan-plan').value,
+    postgradLoan:    document.getElementById('postgrad-loan').checked,
     jobCount,
     jobLabelB:    document.getElementById('b-job-label').value,
     bGross:       document.getElementById('b-gross').value,
@@ -237,6 +248,8 @@ function persistState() {
     bOfficeDays:  document.getElementById('b-office-days').value,
     bDaysOff:     document.getElementById('b-days-off').value,
     bMode:        colFor('b').querySelector('.tab-btn.active')?.dataset.mode,
+    bStudentLoanPlan: document.getElementById('b-student-loan-plan').value,
+    bPostgradLoan:    document.getElementById('b-postgrad-loan').checked,
     jobLabelC:    document.getElementById('c-job-label').value,
     cGross:       document.getElementById('c-gross').value,
     cPensionType: document.querySelector('input[name="c-pensionType"]:checked')?.value,
@@ -244,6 +257,8 @@ function persistState() {
     cOfficeDays:  document.getElementById('c-office-days').value,
     cDaysOff:     document.getElementById('c-days-off').value,
     cMode:        colFor('c').querySelector('.tab-btn.active')?.dataset.mode,
+    cStudentLoanPlan: document.getElementById('c-student-loan-plan').value,
+    cPostgradLoan:    document.getElementById('c-postgrad-loan').checked,
     panels: {},
   };
   document.querySelectorAll('.commute-panel').forEach(panel => {
@@ -272,6 +287,8 @@ function restoreState() {
   if (data.pension)    document.getElementById('pension').value = data.pension;
   if (data.officeDays) document.getElementById('office-days').value = data.officeDays;
   if (data.daysOff)    document.getElementById('days-off').value = data.daysOff;
+  if (data.studentLoanPlan) document.getElementById('student-loan-plan').value = data.studentLoanPlan;
+  if (data.postgradLoan)    document.getElementById('postgrad-loan').checked = true;
 
   // Slot B
   if (data.jobLabelB) document.getElementById('b-job-label').value = data.jobLabelB;
@@ -284,6 +301,8 @@ function restoreState() {
   if (data.bPension)    document.getElementById('b-pension').value = data.bPension;
   if (data.bOfficeDays) document.getElementById('b-office-days').value = data.bOfficeDays;
   if (data.bDaysOff)    document.getElementById('b-days-off').value = data.bDaysOff;
+  if (data.bStudentLoanPlan) document.getElementById('b-student-loan-plan').value = data.bStudentLoanPlan;
+  if (data.bPostgradLoan)    document.getElementById('b-postgrad-loan').checked = true;
 
   // Slot C
   if (data.jobLabelC) document.getElementById('c-job-label').value = data.jobLabelC;
@@ -296,6 +315,8 @@ function restoreState() {
   if (data.cPension)    document.getElementById('c-pension').value = data.cPension;
   if (data.cOfficeDays) document.getElementById('c-office-days').value = data.cOfficeDays;
   if (data.cDaysOff)    document.getElementById('c-days-off').value = data.cDaysOff;
+  if (data.cStudentLoanPlan) document.getElementById('c-student-loan-plan').value = data.cStudentLoanPlan;
+  if (data.cPostgradLoan)    document.getElementById('c-postgrad-loan').checked = true;
 
   // Panel inputs (all slots — IDs are unique across slots)
   if (data.panels) {
