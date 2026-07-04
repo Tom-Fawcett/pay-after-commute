@@ -12,13 +12,24 @@ python3 -m http.server 4321
 
 ## Running tests
 
-Requires Node.js ≥ 18 (no npm packages to install).
+Requires Node.js ≥ 18.
 
 ```
 npm test
 ```
 
-Tests cover `js/tax.js` and `js/commute.js`. Exit code is non-zero on any failure.
+Tests cover `js/tax.js` and `js/commute.js` via Node's built-in test runner. Exit code is non-zero on any failure. No install needed for this — it doesn't use any devDependencies.
+
+## Browser / manual E2E checks
+
+Playwright (`@playwright/test`) is a devDependency for driving the app in a real browser — UI/layout/mobile-viewport checks, not part of `npm test`. One-time setup:
+
+```
+npm install
+npx playwright install chromium
+```
+
+The Chromium binary installs to `~/.cache/ms-playwright` (outside the repo), so it's never a commit candidate. Serve the app first (`python3 -m http.server 4321`), then drive it with a short Playwright script against `http://localhost:4321`.
 
 ## Architecture
 

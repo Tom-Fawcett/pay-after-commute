@@ -2,5 +2,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-reporter=spec tests/tax.test.js tests/commute.test.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1"
   }
 }
