@@ -174,6 +174,26 @@ function update() {
     updateCompareMode();
   }
   persistState();
+  syncCommuteCardHeights();
+}
+
+// ── Commute card height sync (compare mode) ─────────────────────────────────────
+
+function commuteCardFor(slot) {
+  const cards = colFor(slot)?.querySelectorAll(':scope > .card');
+  return cards?.[cards.length - 1];
+}
+
+function syncCommuteCardHeights() {
+  const allCards = ['a', 'b', 'c'].map(commuteCardFor).filter(Boolean);
+  allCards.forEach(c => { c.style.minHeight = ''; });
+
+  if (jobCount < 2 || !window.matchMedia('(min-width: 680px)').matches) return;
+
+  const activeSlots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
+  const activeCards = activeSlots.map(commuteCardFor).filter(Boolean);
+  const tallest = Math.max(...activeCards.map(c => c.offsetHeight));
+  activeCards.forEach(c => { c.style.minHeight = `${tallest}px`; });
 }
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
@@ -403,6 +423,8 @@ document.addEventListener('DOMContentLoaded', () => {
       update();
     }
   });
+
+  window.addEventListener('resize', syncCommuteCardHeights);
 
   restoreState();
   update();
