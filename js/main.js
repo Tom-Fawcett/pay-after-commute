@@ -201,6 +201,17 @@ function updateTrainSections(slot = 'a') {
   if (daily)  daily.hidden  = type !== 'daily';
 }
 
+// ── Bus sub-sections ──────────────────────────────────────────────────────────
+
+function updateBusSections(slot = 'a') {
+  const type = elFor('bus-type', slot)?.value || 'season';
+  const prefix = slot === 'a' ? '' : `${slot}-`;
+  const season = document.getElementById(`${prefix}bus-season-section`);
+  const daily  = document.getElementById(`${prefix}bus-daily-section`);
+  if (season) season.hidden = type !== 'season';
+  if (daily)  daily.hidden  = type !== 'daily';
+}
+
 // ── Job count / mode toggle ───────────────────────────────────────────────────
 
 function setJobCount(n) {
@@ -331,6 +342,9 @@ function restoreState() {
   updateTrainSections('a');
   updateTrainSections('b');
   updateTrainSections('c');
+  updateBusSections('a');
+  updateBusSections('b');
+  updateBusSections('c');
 
   // Restore job count (backward-compat: old data may have compareMode bool)
   const savedCount = data.jobCount ?? (data.compareMode ? 2 : 1);
@@ -383,6 +397,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.target.id === 'train-type')   updateTrainSections('a');
       if (e.target.id === 'b-train-type') updateTrainSections('b');
       if (e.target.id === 'c-train-type') updateTrainSections('c');
+      if (e.target.id === 'bus-type')     updateBusSections('a');
+      if (e.target.id === 'b-bus-type')   updateBusSections('b');
+      if (e.target.id === 'c-bus-type')   updateBusSections('c');
       update();
     }
   });

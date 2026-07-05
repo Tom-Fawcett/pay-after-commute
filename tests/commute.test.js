@@ -117,6 +117,23 @@ describe('calculateCommuteCost — bus', () => {
   });
 });
 
+describe('calculateCommuteCost — bus (daily ticket)', () => {
+  it('dailyCost × commuteDays', () => {
+    // 136 days × £6 = £816
+    const { annualCost } = calculateCommuteCost('bus', {
+      ticketType: 'daily', dailyCost: 6, commuteDays: 136,
+    });
+    assert.equal(annualCost, 816);
+  });
+
+  it('zero daily cost: annualCost is zero', () => {
+    const { annualCost } = calculateCommuteCost('bus', {
+      ticketType: 'daily', dailyCost: 0, commuteDays: 136,
+    });
+    assert.equal(annualCost, 0);
+  });
+});
+
 // ── Cycling ───────────────────────────────────────────────────────────────────
 
 describe('calculateCommuteCost — cycling', () => {

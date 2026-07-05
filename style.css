@@ -359,10 +359,12 @@ select {
   color: var(--text);
 }
 
-/* ── Train sub-sections ────────────────────────────────────────────────────── */
+/* ── Train / bus sub-sections ─────────────────────────────────────────────── */
 
 #train-season-section,
-#train-daily-section {
+#train-daily-section,
+#bus-season-section,
+#bus-daily-section {
   margin-top: 1rem;
 }
 

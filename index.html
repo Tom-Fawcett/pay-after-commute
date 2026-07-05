@@ -165,21 +165,39 @@
           </div>
         </div>
         <div class="commute-panel" data-mode="bus" hidden role="tabpanel">
-          <div class="field-grid">
-            <div class="field">
-              <label for="bus-cost">Pass cost</label>
-              <div class="input-prefix">
-                <span>£</span>
-                <input type="number" id="bus-cost" data-key="cost" min="0" step="1" value="0">
+          <div class="field">
+            <label for="bus-type">Ticket type</label>
+            <select id="bus-type" data-key="ticketType">
+              <option value="season">Pass</option>
+              <option value="daily">Daily ticket</option>
+            </select>
+          </div>
+          <div id="bus-season-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="bus-cost">Pass cost</label>
+                <div class="input-prefix">
+                  <span>£</span>
+                  <input type="number" id="bus-cost" data-key="cost" min="0" step="1" value="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="bus-period">Period</label>
+                <select id="bus-period" data-key="period">
+                  <option value="annual">Annual</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
               </div>
             </div>
+          </div>
+          <div id="bus-daily-section" hidden>
             <div class="field">
-              <label for="bus-period">Period</label>
-              <select id="bus-period" data-key="period">
-                <option value="annual">Annual</option>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-              </select>
+              <label for="bus-daily-cost">Daily ticket cost (return)</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="bus-daily-cost" data-key="dailyCost" min="0" step="0.50" value="0">
+              </div>
             </div>
           </div>
         </div>
@@ -396,21 +414,39 @@
           </div>
         </div>
         <div class="commute-panel" data-mode="bus" hidden role="tabpanel">
-          <div class="field-grid">
-            <div class="field">
-              <label for="b-bus-cost">Pass cost</label>
-              <div class="input-prefix">
-                <span>£</span>
-                <input type="number" id="b-bus-cost" data-key="cost" min="0" step="1" value="0">
+          <div class="field">
+            <label for="b-bus-type">Ticket type</label>
+            <select id="b-bus-type" data-key="ticketType">
+              <option value="season">Pass</option>
+              <option value="daily">Daily ticket</option>
+            </select>
+          </div>
+          <div id="b-bus-season-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="b-bus-cost">Pass cost</label>
+                <div class="input-prefix">
+                  <span>£</span>
+                  <input type="number" id="b-bus-cost" data-key="cost" min="0" step="1" value="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="b-bus-period">Period</label>
+                <select id="b-bus-period" data-key="period">
+                  <option value="annual">Annual</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
               </div>
             </div>
+          </div>
+          <div id="b-bus-daily-section" hidden>
             <div class="field">
-              <label for="b-bus-period">Period</label>
-              <select id="b-bus-period" data-key="period">
-                <option value="annual">Annual</option>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-              </select>
+              <label for="b-bus-daily-cost">Daily ticket cost (return)</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="b-bus-daily-cost" data-key="dailyCost" min="0" step="0.50" value="0">
+              </div>
             </div>
           </div>
         </div>
@@ -565,21 +601,39 @@
           </div>
         </div>
         <div class="commute-panel" data-mode="bus" hidden role="tabpanel">
-          <div class="field-grid">
-            <div class="field">
-              <label for="c-bus-cost">Pass cost</label>
-              <div class="input-prefix">
-                <span>£</span>
-                <input type="number" id="c-bus-cost" data-key="cost" min="0" step="1" value="0">
+          <div class="field">
+            <label for="c-bus-type">Ticket type</label>
+            <select id="c-bus-type" data-key="ticketType">
+              <option value="season">Pass</option>
+              <option value="daily">Daily ticket</option>
+            </select>
+          </div>
+          <div id="c-bus-season-section">
+            <div class="field-grid">
+              <div class="field">
+                <label for="c-bus-cost">Pass cost</label>
+                <div class="input-prefix">
+                  <span>£</span>
+                  <input type="number" id="c-bus-cost" data-key="cost" min="0" step="1" value="0">
+                </div>
+              </div>
+              <div class="field">
+                <label for="c-bus-period">Period</label>
+                <select id="c-bus-period" data-key="period">
+                  <option value="annual">Annual</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="weekly">Weekly</option>
+                </select>
               </div>
             </div>
+          </div>
+          <div id="c-bus-daily-section" hidden>
             <div class="field">
-              <label for="c-bus-period">Period</label>
-              <select id="c-bus-period" data-key="period">
-                <option value="annual">Annual</option>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-              </select>
+              <label for="c-bus-daily-cost">Daily ticket cost (return)</label>
+              <div class="input-prefix">
+                <span>£</span>
+                <input type="number" id="c-bus-daily-cost" data-key="dailyCost" min="0" step="0.50" value="0">
+              </div>
             </div>
           </div>
         </div>
