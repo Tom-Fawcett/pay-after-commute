@@ -38,6 +38,13 @@ backend. All inputs are read directly from the DOM and persisted to
 See `CLAUDE.md` for the current tax/student loan rates and verification
 figures used in testing.
 
+## Disclaimer
+
+This is a personal side project, not professional financial or tax advice.
+It's provided as-is with no warranty of accuracy — use it as a rough guide
+and verify anything important (e.g. with HMRC or a qualified adviser) before
+relying on it.
+
 ## Licence
 
 AGPL-3.0 — see `LICENSE`.
