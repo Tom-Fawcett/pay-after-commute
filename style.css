@@ -54,6 +54,12 @@ header h1 {
   opacity: .85;
 }
 
+.tax-code-note {
+  margin-top: .35rem;
+  font-size: .8rem;
+  opacity: .65;
+}
+
 /* ── Layout ────────────────────────────────────────────────────────────────── */
 
 main {
