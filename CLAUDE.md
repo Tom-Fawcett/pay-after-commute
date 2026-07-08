@@ -48,6 +48,7 @@ All state is read directly from the DOM on each update — there is no separate 
 - Higher rate 40%: £50,271–£125,140
 - Additional rate 45%: above £125,140
 - NI: 8% on £12,570–£50,270, 2% above
+- Pension contribution is employee-only — employer contributions are out of scope and not modelled
 - Pension contribution type is user-selectable per job (`pensionScheme`): salary sacrifice (default), net pay arrangement, or relief at source
   - Salary sacrifice: reduces both taxable income and NI-able earnings
   - Net pay arrangement: reduces taxable income only; NI (and student loan) calculated on full gross
