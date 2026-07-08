@@ -77,22 +77,33 @@ function calculateStudentLoan(niableGross, plan, hasPostgradLoan) {
 
 /**
  * @param {number} grossSalary  Annual gross salary in £
- * @param {number} pensionAmount  Annual pension contribution in £ (salary sacrifice)
+ * @param {number} pensionAmount  Annual pension contribution in £, always subtracted from net pay
  * @param {'none'|'plan1'|'plan2'|'plan4'|'plan5'} [studentLoanPlan]  Student loan repayment plan
  * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
  * @param {number} [bonusAmount]  Annual one-off bonus in £, taxed as ordinary income; not reduced by pension
+ * @param {'salary-sacrifice'|'net-pay'|'relief-at-source'} [pensionScheme]  How the pension is collected — determines which of the income-tax/NI bases it reduces
  * @returns {{ incomeTax, nationalInsurance, pensionAmount, studentLoan, bonusAmount, netPay }}
  */
-export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0) {
+export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0, pensionScheme = 'salary-sacrifice') {
   const pension = Math.min(Math.max(0, pensionAmount), grossSalary);
   const bonus = Math.max(0, bonusAmount);
-  // Salary sacrifice: reduces both taxable income and NI-able earnings.
-  // Bonus is ordinary taxable income on top — not reduced by the pension.
-  const taxableGross = grossSalary - pension + bonus;
 
-  const incomeTax = calculateIncomeTax(taxableGross);
-  const nationalInsurance = calculateNI(taxableGross);
-  const studentLoan = calculateStudentLoan(taxableGross, studentLoanPlan, hasPostgradLoan);
+  // Which bases the pension reduces depends on how it's collected:
+  // - salary-sacrifice: reduces both the income-tax base and the NI base
+  // - net-pay: reduces the income-tax base only; NI (and student loan, which reuses the NI base) is on full gross
+  // - relief-at-source: reduces neither; contribution leaves net pay after tax/NI/student loan are calculated on full gross
+  // An unrecognized pensionScheme string falls through to the net-pay-shaped branch in both ternaries below.
+  const incomeTaxBase = pensionScheme === 'relief-at-source'
+    ? grossSalary + bonus
+    : grossSalary - pension + bonus;
+
+  const niBase = pensionScheme === 'salary-sacrifice'
+    ? grossSalary - pension + bonus
+    : grossSalary + bonus;
+
+  const incomeTax = calculateIncomeTax(incomeTaxBase);
+  const nationalInsurance = calculateNI(niBase);
+  const studentLoan = calculateStudentLoan(niBase, studentLoanPlan, hasPostgradLoan);
   const netPay = grossSalary - pension - incomeTax - nationalInsurance - studentLoan + bonus;
 
   return {
@@ -107,20 +118,21 @@ export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none
 
 /**
  * Binary-search for the gross salary that yields targetNet take-home,
- * using the same pension/student-loan setup as the job (so the comparison is like-for-like).
+ * using the same pension/student-loan/pension-scheme setup as the job (so the comparison is like-for-like).
  * @param {number} targetNet
- * @param {number} pensionAmount  Annual pension contribution in £ (salary sacrifice)
+ * @param {number} pensionAmount  Annual pension contribution in £, always subtracted from net pay
  * @param {'none'|'plan1'|'plan2'|'plan4'|'plan5'} [studentLoanPlan]  Student loan repayment plan
  * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
+ * @param {'salary-sacrifice'|'net-pay'|'relief-at-source'} [pensionScheme]  How the pension is collected — determines which of the income-tax/NI bases it reduces
  * @returns {number} gross salary rounded to nearest £
  */
-export function findRemoteEquivalentGross(targetNet, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false) {
+export function findRemoteEquivalentGross(targetNet, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, pensionScheme = 'salary-sacrifice') {
   let lo = Math.max(0, targetNet);
   let hi = Math.max(targetNet * 4, 200000);
 
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    const { netPay } = calculateTax(mid, pensionAmount, studentLoanPlan, hasPostgradLoan);
+    const { netPay } = calculateTax(mid, pensionAmount, studentLoanPlan, hasPostgradLoan, 0, pensionScheme);
     if (netPay < targetNet) lo = mid;
     else hi = mid;
   }

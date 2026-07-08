@@ -35,7 +35,7 @@ The Chromium binary installs to `~/.cache/ms-playwright` (outside the repo), so 
 
 Vanilla HTML/CSS/ES-module JS. Three JS files imported via `<script type="module">`:
 
-- `js/tax.js` — UK income tax + NI calculation engine. All 2025/26 rates are hardcoded as constants at the top. Export: `calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0)`.
+- `js/tax.js` — UK income tax + NI calculation engine. All 2025/26 rates are hardcoded as constants at the top. Export: `calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0, pensionScheme = 'salary-sacrifice')`.
 - `js/commute.js` — Commute cost logic for car, train, bus, cycling modes. Export: `calculateCommuteCost(mode, inputs)`.
 - `js/main.js` — DOM wiring, live updates on every `input` event, `localStorage` persistence.
 
@@ -48,7 +48,10 @@ All state is read directly from the DOM on each update — there is no separate 
 - Higher rate 40%: £50,271–£125,140
 - Additional rate 45%: above £125,140
 - NI: 8% on £12,570–£50,270, 2% above
-- Pension treated as salary sacrifice (reduces both taxable income and NI-able earnings)
+- Pension contribution type is user-selectable per job (`pensionScheme`): salary sacrifice (default), net pay arrangement, or relief at source
+  - Salary sacrifice: reduces both taxable income and NI-able earnings
+  - Net pay arrangement: reduces taxable income only; NI (and student loan) calculated on full gross
+  - Relief at source: reduces neither; pension is deducted from net pay after tax/NI/student loan are calculated on full gross (does not model the extra higher/additional-rate relief reclaimable via Self Assessment — out of scope)
 - Annual bonus is optional and taxed as ordinary income (adds to taxable/NI-able/student-loan-able earnings) but is not reduced by pension contributions
 
 ## Student loan repayment
@@ -58,7 +61,7 @@ All state is read directly from the DOM on each update — there is no separate 
 - Plan 4 (Scotland-domiciled loan): £32,745 threshold, 9%
 - Plan 5: £25,000 threshold, 9% — takes effect April 2026, ahead of this app's "2025/26" labeling; this is intentional, not a bug
 - Postgraduate Loan: £21,000 threshold, 6% — stackable with any plan above (calculated independently, then summed)
-- Deduction base: same post-salary-sacrifice earnings figure used for NI
+- Deduction base: same earnings figure used for NI (which depends on pension scheme — see Tax rates section above)
 
 ## Verification numbers
 
@@ -66,3 +69,4 @@ All state is read directly from the DOM on each update — there is no separate 
 - Car: 10 miles/day, 40 MPG, 155p/litre, 232 days → annual fuel ≈ £817
 - £35,000 gross, Plan 2 + postgraduate loan → student loan deduction ≈ £1,427.70
 - £30,000 gross + £5,000 bonus, no pension → income tax ≈ £4,486, NI ≈ £1,794.40, take-home ≈ £28,719.60
+- £35,000 gross, £1,750 pension (net pay arrangement) → income tax ≈ £4,136 (same as salary sacrifice), NI ≈ £1,794.40 (full gross, unlike salary sacrifice's £1,654.40), take-home ≈ £27,319.60

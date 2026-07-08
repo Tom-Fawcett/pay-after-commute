@@ -63,8 +63,9 @@ function readStateForSlot(slot) {
   const studentLoanPlan = elFor('student-loan-plan', slot)?.value || 'none';
   const hasPostgradLoan = elFor('postgrad-loan', slot)?.checked || false;
   const bonus = parseFloat(elFor('bonus', slot).value) || 0;
+  const pensionScheme = elFor('pension-scheme', slot)?.value || 'salary-sacrifice';
 
-  return { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus };
+  return { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme };
 }
 
 // ── Render (single mode) ──────────────────────────────────────────────────────
@@ -78,14 +79,14 @@ function setRow(id, annual, showMo = true) {
 }
 
 function updateSingleMode() {
-  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus } = readStateForSlot('a');
+  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme } = readStateForSlot('a');
 
   document.getElementById('commute-days-display').textContent = commuteDays;
 
-  const tax = calculateTax(gross, pensionAmount, studentLoanPlan, hasPostgradLoan, bonus);
+  const tax = calculateTax(gross, pensionAmount, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme);
   const commute = calculateCommuteCost(mode, commuteInputs);
   const effectiveNet = tax.netPay - commute.annualCost;
-  const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount, studentLoanPlan, hasPostgradLoan);
+  const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount, studentLoanPlan, hasPostgradLoan, pensionScheme);
 
   setRow('row-gross',        gross,                 true);
   setRow('row-bonus',        tax.bonusAmount,       true);
@@ -132,10 +133,10 @@ function setCmpDiff(rowId, diff, sign) {
 function updateCompareMode() {
   const slots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
   const states  = slots.map(s => readStateForSlot(s));
-  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount, s.studentLoanPlan, s.hasPostgradLoan, s.bonus));
+  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount, s.studentLoanPlan, s.hasPostgradLoan, s.bonus, s.pensionScheme));
   const commutes = states.map((s, i) => calculateCommuteCost(s.mode, s.commuteInputs));
   const effectives = taxes.map((t, i) => t.netPay - commutes[i].annualCost);
-  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount, states[i].studentLoanPlan, states[i].hasPostgradLoan));
+  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount, states[i].studentLoanPlan, states[i].hasPostgradLoan, states[i].pensionScheme));
 
   slots.forEach((s, i) => {
     const displayId = s === 'a' ? 'commute-days-display' : `${s}-commute-days-display`;
@@ -274,6 +275,7 @@ function persistState() {
     bonus:       document.getElementById('bonus').value,
     pensionType: document.querySelector('input[name="pensionType"]:checked')?.value,
     pension:     document.getElementById('pension').value,
+    pensionScheme: document.getElementById('pension-scheme').value,
     officeDays:  document.getElementById('office-days').value,
     daysOff:     document.getElementById('days-off').value,
     mode:        colFor('a').querySelector('.tab-btn.active')?.dataset.mode,
@@ -285,6 +287,7 @@ function persistState() {
     bBonus:       document.getElementById('b-bonus').value,
     bPensionType: document.querySelector('input[name="b-pensionType"]:checked')?.value,
     bPension:     document.getElementById('b-pension').value,
+    bPensionScheme: document.getElementById('b-pension-scheme').value,
     bOfficeDays:  document.getElementById('b-office-days').value,
     bDaysOff:     document.getElementById('b-days-off').value,
     bMode:        colFor('b').querySelector('.tab-btn.active')?.dataset.mode,
@@ -295,6 +298,7 @@ function persistState() {
     cBonus:       document.getElementById('c-bonus').value,
     cPensionType: document.querySelector('input[name="c-pensionType"]:checked')?.value,
     cPension:     document.getElementById('c-pension').value,
+    cPensionScheme: document.getElementById('c-pension-scheme').value,
     cOfficeDays:  document.getElementById('c-office-days').value,
     cDaysOff:     document.getElementById('c-days-off').value,
     cMode:        colFor('c').querySelector('.tab-btn.active')?.dataset.mode,
@@ -327,6 +331,7 @@ function restoreState() {
     updatePensionLabel(data.pensionType, 'a');
   }
   if (data.pension)    document.getElementById('pension').value = data.pension;
+  if (data.pensionScheme) document.getElementById('pension-scheme').value = data.pensionScheme;
   if (data.officeDays) document.getElementById('office-days').value = data.officeDays;
   if (data.daysOff)    document.getElementById('days-off').value = data.daysOff;
   if (data.studentLoanPlan) document.getElementById('student-loan-plan').value = data.studentLoanPlan;
@@ -342,6 +347,7 @@ function restoreState() {
     updatePensionLabel(data.bPensionType, 'b');
   }
   if (data.bPension)    document.getElementById('b-pension').value = data.bPension;
+  if (data.bPensionScheme) document.getElementById('b-pension-scheme').value = data.bPensionScheme;
   if (data.bOfficeDays) document.getElementById('b-office-days').value = data.bOfficeDays;
   if (data.bDaysOff)    document.getElementById('b-days-off').value = data.bDaysOff;
   if (data.bStudentLoanPlan) document.getElementById('b-student-loan-plan').value = data.bStudentLoanPlan;
@@ -357,6 +363,7 @@ function restoreState() {
     updatePensionLabel(data.cPensionType, 'c');
   }
   if (data.cPension)    document.getElementById('c-pension').value = data.cPension;
+  if (data.cPensionScheme) document.getElementById('c-pension-scheme').value = data.cPensionScheme;
   if (data.cOfficeDays) document.getElementById('c-office-days').value = data.cOfficeDays;
   if (data.cDaysOff)    document.getElementById('c-days-off').value = data.cDaysOff;
   if (data.cStudentLoanPlan) document.getElementById('c-student-loan-plan').value = data.cStudentLoanPlan;

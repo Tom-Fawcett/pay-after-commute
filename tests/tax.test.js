@@ -85,6 +85,60 @@ describe('calculateTax — salary sacrifice pension', () => {
   });
 });
 
+describe('calculateTax — net-pay and relief-at-source pension', () => {
+  it('net-pay arrangement: income tax reduced by pension, NI is not', () => {
+    // gross=35000, pension=1750 → incomeTaxBase=33250 (same as salary sacrifice)
+    // tax = 20680 × 20% = 4136 (identical to salary sacrifice)
+    // niBase=35000 (full gross, unreduced) → NI = 22430 × 8% = 1794.40 (differs from salary sacrifice's 1654.40)
+    // net = 35000 - 1750 - 4136 - 1794.40 = 27319.60
+    const r = calculateTax(35000, 1750, 'none', false, 0, 'net-pay');
+    assert.equal(r.pensionAmount, 1750);
+    closeTo(r.incomeTax, 4136);
+    closeTo(r.nationalInsurance, 1794.40);
+    closeTo(r.netPay, 27319.60);
+  });
+
+  it('relief at source: neither income tax nor NI is reduced by pension', () => {
+    // gross=35000, pension=1750 → incomeTaxBase=35000 (full, unreduced)
+    // tax = 22430 × 20% = 4486
+    // niBase=35000 (full) → NI = 22430 × 8% = 1794.40 (identical to net-pay's NI)
+    // net = 35000 - 1750 - 4486 - 1794.40 = 26969.60
+    const r = calculateTax(35000, 1750, 'none', false, 0, 'relief-at-source');
+    assert.equal(r.pensionAmount, 1750); // still fully leaves net pay
+    closeTo(r.incomeTax, 4486);
+    closeTo(r.nationalInsurance, 1794.40);
+    closeTo(r.netPay, 26969.60);
+  });
+
+  it('salary-sacrifice and net-pay produce identical income tax; net-pay and relief-at-source produce identical NI', () => {
+    const ss = calculateTax(35000, 1750, 'none', false, 0, 'salary-sacrifice');
+    const netPayScheme = calculateTax(35000, 1750, 'none', false, 0, 'net-pay');
+    const ras = calculateTax(35000, 1750, 'none', false, 0, 'relief-at-source');
+
+    closeTo(netPayScheme.incomeTax, ss.incomeTax);
+    assert.ok(ras.incomeTax > netPayScheme.incomeTax, 'relief-at-source should pay more income tax than net-pay/salary-sacrifice');
+
+    closeTo(netPayScheme.nationalInsurance, ras.nationalInsurance);
+    assert.ok(ss.nationalInsurance < netPayScheme.nationalInsurance, 'salary-sacrifice should pay less NI than net-pay/relief-at-source');
+  });
+
+  it('student loan is calculated on the unreduced gross under net-pay/relief-at-source', () => {
+    // salary-sacrifice: niBase=33250 → (33250-28470) × 9% = 430.20
+    // net-pay/relief-at-source: niBase=35000 (full) → (35000-28470) × 9% = 587.70
+    const ss = calculateTax(35000, 1750, 'plan2', false, 0, 'salary-sacrifice');
+    const netPayScheme = calculateTax(35000, 1750, 'plan2', false, 0, 'net-pay');
+    closeTo(ss.studentLoan, 430.20);
+    closeTo(netPayScheme.studentLoan, 587.70);
+  });
+
+  it('backward compatibility: omitting pensionScheme defaults to salary-sacrifice', () => {
+    const r = calculateTax(35000, 1750);
+    closeTo(r.incomeTax, 4136);
+    closeTo(r.nationalInsurance, 1654.40);
+    closeTo(r.netPay, 27459.60);
+  });
+});
+
 describe('calculateTax — personal allowance taper', () => {
   it('£110,000: PA reduced to £7,570 (£5,000 reduction)', () => {
     // reduction = floor((110000-100000)/2) = 5000; PA = 7570
@@ -274,5 +328,22 @@ describe('findRemoteEquivalentGross', () => {
     const result = findRemoteEquivalentGross(netPay, 1750);
     const check = calculateTax(result, 1750); // no bonus arg — remote-equivalent is base-salary only
     closeTo(check.netPay, netPay, 1);
+  });
+
+  it('respects pensionScheme: relief-at-source needs a higher gross than salary-sacrifice for the same target net', () => {
+    // At any given gross, relief-at-source pays more tax/NI than salary-sacrifice, so it needs
+    // a bigger gross to reach the same take-home net.
+    const { netPay: targetNet } = calculateTax(35000, 1750); // salary-sacrifice target
+    const ssResult = findRemoteEquivalentGross(targetNet, 1750, 'none', false, 'salary-sacrifice');
+    const rasResult = findRemoteEquivalentGross(targetNet, 1750, 'none', false, 'relief-at-source');
+    assert.ok(rasResult > ssResult, `Expected relief-at-source result (${rasResult}) > salary-sacrifice result (${ssResult})`);
+  });
+
+  it('round-trips correctly with relief-at-source pension scheme', () => {
+    const { netPay } = calculateTax(60000, 3000, 'plan2', false, 0, 'relief-at-source');
+    const effectiveNet = netPay - 2040; // train daily commute
+    const result = findRemoteEquivalentGross(effectiveNet, 3000, 'plan2', false, 'relief-at-source');
+    const check = calculateTax(result, 3000, 'plan2', false, 0, 'relief-at-source');
+    closeTo(check.netPay, effectiveNet, 1);
   });
 });
