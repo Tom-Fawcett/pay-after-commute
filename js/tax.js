@@ -4,6 +4,14 @@ const BASIC_RATE_LIMIT = 50270;
 const HIGHER_RATE_LIMIT = 125140;
 const TAPER_START = 100000;
 
+// 2025/26 Scottish Income Tax bands (devolved). Personal allowance and its £100k
+// taper are reserved/UK-wide and apply unchanged — only these band thresholds differ.
+const SCOTTISH_STARTER_LIMIT = 15397;
+const SCOTTISH_BASIC_LIMIT = 27491;
+const SCOTTISH_INTERMEDIATE_LIMIT = 43662;
+const SCOTTISH_HIGHER_LIMIT = 75000;
+const SCOTTISH_ADVANCED_LIMIT = 125140;
+
 const NI_PRIMARY_THRESHOLD = 12570;
 const NI_UPPER_EARNINGS_LIMIT = 50270;
 const NI_LOWER_RATE = 0.08;
@@ -53,6 +61,61 @@ function calculateIncomeTax(taxableGross) {
   return tax;
 }
 
+function calculateScottishIncomeTax(taxableGross) {
+  const pa = effectivePersonalAllowance(taxableGross);
+  const taxableIncome = Math.max(0, taxableGross - pa);
+
+  let tax = 0;
+
+  // Starter rate band: pa to SCOTTISH_STARTER_LIMIT
+  const starterBand = Math.max(0, Math.min(taxableIncome, SCOTTISH_STARTER_LIMIT - pa));
+  tax += starterBand * 0.19;
+
+  // Basic rate band: SCOTTISH_STARTER_LIMIT to SCOTTISH_BASIC_LIMIT
+  if (taxableIncome > SCOTTISH_STARTER_LIMIT - pa) {
+    const basicBand = Math.min(
+      taxableIncome - (SCOTTISH_STARTER_LIMIT - pa),
+      SCOTTISH_BASIC_LIMIT - SCOTTISH_STARTER_LIMIT
+    );
+    tax += basicBand * 0.20;
+  }
+
+  // Intermediate rate band: SCOTTISH_BASIC_LIMIT to SCOTTISH_INTERMEDIATE_LIMIT
+  if (taxableIncome > SCOTTISH_BASIC_LIMIT - pa) {
+    const intermediateBand = Math.min(
+      taxableIncome - (SCOTTISH_BASIC_LIMIT - pa),
+      SCOTTISH_INTERMEDIATE_LIMIT - SCOTTISH_BASIC_LIMIT
+    );
+    tax += intermediateBand * 0.21;
+  }
+
+  // Higher rate band: SCOTTISH_INTERMEDIATE_LIMIT to SCOTTISH_HIGHER_LIMIT
+  if (taxableIncome > SCOTTISH_INTERMEDIATE_LIMIT - pa) {
+    const higherBand = Math.min(
+      taxableIncome - (SCOTTISH_INTERMEDIATE_LIMIT - pa),
+      SCOTTISH_HIGHER_LIMIT - SCOTTISH_INTERMEDIATE_LIMIT
+    );
+    tax += higherBand * 0.42;
+  }
+
+  // Advanced rate band: SCOTTISH_HIGHER_LIMIT to SCOTTISH_ADVANCED_LIMIT
+  if (taxableIncome > SCOTTISH_HIGHER_LIMIT - pa) {
+    const advancedBand = Math.min(
+      taxableIncome - (SCOTTISH_HIGHER_LIMIT - pa),
+      SCOTTISH_ADVANCED_LIMIT - SCOTTISH_HIGHER_LIMIT
+    );
+    tax += advancedBand * 0.45;
+  }
+
+  // Top rate: above SCOTTISH_ADVANCED_LIMIT
+  if (taxableIncome > SCOTTISH_ADVANCED_LIMIT - pa) {
+    const topBand = taxableIncome - (SCOTTISH_ADVANCED_LIMIT - pa);
+    tax += topBand * 0.48;
+  }
+
+  return tax;
+}
+
 function calculateNI(niableGross) {
   let ni = 0;
 
@@ -82,9 +145,10 @@ function calculateStudentLoan(niableGross, plan, hasPostgradLoan) {
  * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
  * @param {number} [bonusAmount]  Annual one-off bonus in £, taxed as ordinary income; not reduced by pension
  * @param {'salary-sacrifice'|'net-pay'|'relief-at-source'} [pensionScheme]  How the pension is collected — determines which of the income-tax/NI bases it reduces
+ * @param {boolean} [isScottish]  Whether Scottish Income Tax bands apply (residency-based; NI/student loan/personal allowance are reserved and unaffected)
  * @returns {{ incomeTax, nationalInsurance, pensionAmount, studentLoan, bonusAmount, netPay }}
  */
-export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0, pensionScheme = 'salary-sacrifice') {
+export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0, pensionScheme = 'salary-sacrifice', isScottish = false) {
   const pension = Math.min(Math.max(0, pensionAmount), grossSalary);
   const bonus = Math.max(0, bonusAmount);
 
@@ -101,7 +165,7 @@ export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none
     ? grossSalary - pension + bonus
     : grossSalary + bonus;
 
-  const incomeTax = calculateIncomeTax(incomeTaxBase);
+  const incomeTax = isScottish ? calculateScottishIncomeTax(incomeTaxBase) : calculateIncomeTax(incomeTaxBase);
   const nationalInsurance = calculateNI(niBase);
   const studentLoan = calculateStudentLoan(niBase, studentLoanPlan, hasPostgradLoan);
   const netPay = grossSalary - pension - incomeTax - nationalInsurance - studentLoan + bonus;
@@ -124,15 +188,16 @@ export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none
  * @param {'none'|'plan1'|'plan2'|'plan4'|'plan5'} [studentLoanPlan]  Student loan repayment plan
  * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
  * @param {'salary-sacrifice'|'net-pay'|'relief-at-source'} [pensionScheme]  How the pension is collected — determines which of the income-tax/NI bases it reduces
+ * @param {boolean} [isScottish]  Whether Scottish Income Tax bands apply — residency follows the person, not the job, so this must match the job being modeled
  * @returns {number} gross salary rounded to nearest £
  */
-export function findRemoteEquivalentGross(targetNet, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, pensionScheme = 'salary-sacrifice') {
+export function findRemoteEquivalentGross(targetNet, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, pensionScheme = 'salary-sacrifice', isScottish = false) {
   let lo = Math.max(0, targetNet);
   let hi = Math.max(targetNet * 4, 200000);
 
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    const { netPay } = calculateTax(mid, pensionAmount, studentLoanPlan, hasPostgradLoan, 0, pensionScheme);
+    const { netPay } = calculateTax(mid, pensionAmount, studentLoanPlan, hasPostgradLoan, 0, pensionScheme, isScottish);
     if (netPay < targetNet) lo = mid;
     else hi = mid;
   }

@@ -64,8 +64,9 @@ function readStateForSlot(slot) {
   const hasPostgradLoan = elFor('postgrad-loan', slot)?.checked || false;
   const bonus = parseFloat(elFor('bonus', slot).value) || 0;
   const pensionScheme = elFor('pension-scheme', slot)?.value || 'salary-sacrifice';
+  const isScottish = elFor('scottish-taxpayer', slot)?.checked || false;
 
-  return { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme };
+  return { gross, pensionAmount, pensionType, pensionValue, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme, isScottish };
 }
 
 // ── Render (single mode) ──────────────────────────────────────────────────────
@@ -79,14 +80,14 @@ function setRow(id, annual, showMo = true) {
 }
 
 function updateSingleMode() {
-  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme } = readStateForSlot('a');
+  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme, isScottish } = readStateForSlot('a');
 
   document.getElementById('commute-days-display').textContent = commuteDays;
 
-  const tax = calculateTax(gross, pensionAmount, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme);
+  const tax = calculateTax(gross, pensionAmount, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme, isScottish);
   const commute = calculateCommuteCost(mode, commuteInputs);
   const effectiveNet = tax.netPay - commute.annualCost;
-  const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount, studentLoanPlan, hasPostgradLoan, pensionScheme);
+  const remoteEquiv = findRemoteEquivalentGross(effectiveNet, tax.pensionAmount, studentLoanPlan, hasPostgradLoan, pensionScheme, isScottish);
 
   setRow('row-gross',        gross,                 true);
   setRow('row-bonus',        tax.bonusAmount,       true);
@@ -133,10 +134,10 @@ function setCmpDiff(rowId, diff, sign) {
 function updateCompareMode() {
   const slots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
   const states  = slots.map(s => readStateForSlot(s));
-  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount, s.studentLoanPlan, s.hasPostgradLoan, s.bonus, s.pensionScheme));
+  const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount, s.studentLoanPlan, s.hasPostgradLoan, s.bonus, s.pensionScheme, s.isScottish));
   const commutes = states.map((s, i) => calculateCommuteCost(s.mode, s.commuteInputs));
   const effectives = taxes.map((t, i) => t.netPay - commutes[i].annualCost);
-  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount, states[i].studentLoanPlan, states[i].hasPostgradLoan, states[i].pensionScheme));
+  const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount, states[i].studentLoanPlan, states[i].hasPostgradLoan, states[i].pensionScheme, states[i].isScottish));
 
   slots.forEach((s, i) => {
     const displayId = s === 'a' ? 'commute-days-display' : `${s}-commute-days-display`;
@@ -281,6 +282,7 @@ function persistState() {
     mode:        colFor('a').querySelector('.tab-btn.active')?.dataset.mode,
     studentLoanPlan: document.getElementById('student-loan-plan').value,
     postgradLoan:    document.getElementById('postgrad-loan').checked,
+    isScottish:      document.getElementById('scottish-taxpayer').checked,
     jobCount,
     jobLabelB:    document.getElementById('b-job-label').value,
     bGross:       document.getElementById('b-gross').value,
@@ -293,6 +295,7 @@ function persistState() {
     bMode:        colFor('b').querySelector('.tab-btn.active')?.dataset.mode,
     bStudentLoanPlan: document.getElementById('b-student-loan-plan').value,
     bPostgradLoan:    document.getElementById('b-postgrad-loan').checked,
+    bIsScottish:      document.getElementById('b-scottish-taxpayer').checked,
     jobLabelC:    document.getElementById('c-job-label').value,
     cGross:       document.getElementById('c-gross').value,
     cBonus:       document.getElementById('c-bonus').value,
@@ -304,6 +307,7 @@ function persistState() {
     cMode:        colFor('c').querySelector('.tab-btn.active')?.dataset.mode,
     cStudentLoanPlan: document.getElementById('c-student-loan-plan').value,
     cPostgradLoan:    document.getElementById('c-postgrad-loan').checked,
+    cIsScottish:      document.getElementById('c-scottish-taxpayer').checked,
     panels: {},
   };
   document.querySelectorAll('.commute-panel').forEach(panel => {
@@ -336,6 +340,7 @@ function restoreState() {
   if (data.daysOff)    document.getElementById('days-off').value = data.daysOff;
   if (data.studentLoanPlan) document.getElementById('student-loan-plan').value = data.studentLoanPlan;
   if (data.postgradLoan)    document.getElementById('postgrad-loan').checked = true;
+  if (data.isScottish)      document.getElementById('scottish-taxpayer').checked = true;
 
   // Slot B
   if (data.jobLabelB) document.getElementById('b-job-label').value = data.jobLabelB;
@@ -352,6 +357,7 @@ function restoreState() {
   if (data.bDaysOff)    document.getElementById('b-days-off').value = data.bDaysOff;
   if (data.bStudentLoanPlan) document.getElementById('b-student-loan-plan').value = data.bStudentLoanPlan;
   if (data.bPostgradLoan)    document.getElementById('b-postgrad-loan').checked = true;
+  if (data.bIsScottish)      document.getElementById('b-scottish-taxpayer').checked = true;
 
   // Slot C
   if (data.jobLabelC) document.getElementById('c-job-label').value = data.jobLabelC;
@@ -368,6 +374,7 @@ function restoreState() {
   if (data.cDaysOff)    document.getElementById('c-days-off').value = data.cDaysOff;
   if (data.cStudentLoanPlan) document.getElementById('c-student-loan-plan').value = data.cStudentLoanPlan;
   if (data.cPostgradLoan)    document.getElementById('c-postgrad-loan').checked = true;
+  if (data.cIsScottish)      document.getElementById('c-scottish-taxpayer').checked = true;
 
   // Panel inputs (all slots — IDs are unique across slots)
   if (data.panels) {

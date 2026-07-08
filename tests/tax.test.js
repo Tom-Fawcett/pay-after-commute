@@ -271,6 +271,69 @@ describe('calculateTax — annual bonus', () => {
   });
 });
 
+// ── calculateTax — Scottish Income Tax ──────────────────────────────────────────
+
+describe('calculateTax — Scottish Income Tax', () => {
+  it('£13,000 gross: entirely within the starter rate band', () => {
+    // taxable=13000-12570=430, all at 19%
+    const r = calculateTax(13000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    closeTo(r.incomeTax, 81.70);
+  });
+
+  it('£20,000 gross: starter band full, remainder in basic band', () => {
+    // taxable=7430; starter=2827×19%=537.13; basic=4603×20%=920.60
+    const r = calculateTax(20000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    closeTo(r.incomeTax, 1457.73);
+  });
+
+  it('£35,000 gross: reaches into the intermediate rate band', () => {
+    // taxable=22430; starter=537.13; basic=2418.80; intermediate=7509×21%=1576.89
+    const r = calculateTax(35000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    closeTo(r.incomeTax, 4532.82);
+  });
+
+  it('£45,000 gross: reaches into the higher rate band', () => {
+    // starter=537.13; basic=2418.80; intermediate=3395.91; higher=1338×42%=561.96
+    const r = calculateTax(45000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    closeTo(r.incomeTax, 6913.80);
+  });
+
+  it('£100,000 gross: higher band full, reaches into advanced rate band', () => {
+    // starter=537.13; basic=2418.80; intermediate=3395.91; higher=31338×42%=13161.96; advanced=25000×45%=11250
+    const r = calculateTax(100000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    closeTo(r.incomeTax, 30763.80);
+  });
+
+  it('£150,000 gross: personal allowance taper interacts correctly with the top rate band', () => {
+    // taper fully withdraws PA (pa=0); all six bands measured from £0
+    // starter=2925.43; basic=2418.80; intermediate=3395.91; higher=13161.96; advanced=22563; top=24860×48%=11932.80
+    const r = calculateTax(150000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    closeTo(r.incomeTax, 56397.90);
+  });
+
+  it('below ~£30k, Scottish tax is lower than rUK; above it, Scottish tax is higher', () => {
+    const lowScottish = calculateTax(20000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    const lowRuk = calculateTax(20000, 0, 'none', false, 0, 'salary-sacrifice', false);
+    assert.ok(lowScottish.incomeTax < lowRuk.incomeTax, 'Scottish starter rate (19%) should undercut rUK basic rate (20%) at £20k');
+
+    const highScottish = calculateTax(45000, 0, 'none', false, 0, 'salary-sacrifice', true);
+    const highRuk = calculateTax(45000, 0, 'none', false, 0, 'salary-sacrifice', false);
+    assert.ok(highScottish.incomeTax > highRuk.incomeTax, 'Scottish higher rate (42% from £43,662) should exceed rUK basic rate (20% up to £50,270) at £45k');
+  });
+
+  it('NI and student loan are unaffected by isScottish (reserved, not devolved)', () => {
+    const scottish = calculateTax(45000, 0, 'plan2', false, 0, 'salary-sacrifice', true);
+    const ruk = calculateTax(45000, 0, 'plan2', false, 0, 'salary-sacrifice', false);
+    closeTo(scottish.nationalInsurance, ruk.nationalInsurance);
+    closeTo(scottish.studentLoan, ruk.studentLoan);
+  });
+
+  it('backward compatibility: omitting isScottish defaults to rUK bands', () => {
+    const r = calculateTax(45000, 0);
+    closeTo(r.incomeTax, calculateTax(45000, 0, 'none', false, 0, 'salary-sacrifice', false).incomeTax);
+  });
+});
+
 // ── findRemoteEquivalentGross ─────────────────────────────────────────────────
 
 describe('findRemoteEquivalentGross', () => {
@@ -344,6 +407,21 @@ describe('findRemoteEquivalentGross', () => {
     const effectiveNet = netPay - 2040; // train daily commute
     const result = findRemoteEquivalentGross(effectiveNet, 3000, 'plan2', false, 'relief-at-source');
     const check = calculateTax(result, 3000, 'plan2', false, 0, 'relief-at-source');
+    closeTo(check.netPay, effectiveNet, 1);
+  });
+
+  it('respects isScottish: needs a higher gross than rUK for the same target net at typical salaries', () => {
+    const { netPay: targetNet } = calculateTax(60000, 0); // rUK target, well above the Scottish/rUK crossover
+    const rukResult = findRemoteEquivalentGross(targetNet, 0, 'none', false, 'salary-sacrifice', false);
+    const scottishResult = findRemoteEquivalentGross(targetNet, 0, 'none', false, 'salary-sacrifice', true);
+    assert.ok(scottishResult > rukResult, `Expected Scottish result (${scottishResult}) > rUK result (${rukResult})`);
+  });
+
+  it('round-trips correctly with isScottish and a student loan plan active', () => {
+    const { netPay } = calculateTax(60000, 0, 'plan2', false, 0, 'salary-sacrifice', true);
+    const effectiveNet = netPay - 2040; // train daily commute
+    const result = findRemoteEquivalentGross(effectiveNet, 0, 'plan2', false, 'salary-sacrifice', true);
+    const check = calculateTax(result, 0, 'plan2', false, 0, 'salary-sacrifice', true);
     closeTo(check.netPay, effectiveNet, 1);
   });
 });

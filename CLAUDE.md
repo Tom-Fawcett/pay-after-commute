@@ -35,7 +35,7 @@ The Chromium binary installs to `~/.cache/ms-playwright` (outside the repo), so 
 
 Vanilla HTML/CSS/ES-module JS. Three JS files imported via `<script type="module">`:
 
-- `js/tax.js` — UK income tax + NI calculation engine. All 2025/26 rates are hardcoded as constants at the top. Export: `calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0, pensionScheme = 'salary-sacrifice')`.
+- `js/tax.js` — UK income tax + NI calculation engine. All 2025/26 rates are hardcoded as constants at the top. Export: `calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0, pensionScheme = 'salary-sacrifice', isScottish = false)`.
 - `js/commute.js` — Commute cost logic for car, train, bus, cycling modes. Export: `calculateCommuteCost(mode, inputs)`.
 - `js/main.js` — DOM wiring, live updates on every `input` event, `localStorage` persistence.
 
@@ -54,6 +54,19 @@ All state is read directly from the DOM on each update — there is no separate 
   - Relief at source: reduces neither; pension is deducted from net pay after tax/NI/student loan are calculated on full gross (does not model the extra higher/additional-rate relief reclaimable via Self Assessment — out of scope)
 - Annual bonus is optional and taxed as ordinary income (adds to taxable/NI-able/student-loan-able earnings) but is not reduced by pension contributions
 
+## Scottish Income Tax (2025/26)
+
+Selectable per job (`isScottish`) — residency-based, so it's independent of the Plan 4 student loan option (loan domicile) and independent of commute/job location. Personal allowance, its £100k taper, NI, and student loan thresholds are all reserved to Westminster and apply unchanged; only the income tax bands below differ:
+
+- Starter rate 19%: £12,571–£15,397
+- Basic rate 20%: £15,398–£27,491
+- Intermediate rate 21%: £27,492–£43,662
+- Higher rate 42%: £43,663–£75,000
+- Advanced rate 45%: £75,001–£125,140
+- Top rate 48%: above £125,140
+
+Below roughly £30k a Scottish taxpayer pays slightly less than under rUK rates (19% starter vs 20% basic); above it, more (42%/45%/48% vs 40%/45%).
+
 ## Student loan repayment
 
 - Plan 1: £26,065 threshold, 9%
@@ -70,3 +83,4 @@ All state is read directly from the DOM on each update — there is no separate 
 - £35,000 gross, Plan 2 + postgraduate loan → student loan deduction ≈ £1,427.70
 - £30,000 gross + £5,000 bonus, no pension → income tax ≈ £4,486, NI ≈ £1,794.40, take-home ≈ £28,719.60
 - £35,000 gross, £1,750 pension (net pay arrangement) → income tax ≈ £4,136 (same as salary sacrifice), NI ≈ £1,794.40 (full gross, unlike salary sacrifice's £1,654.40), take-home ≈ £27,319.60
+- £45,000 gross, Scottish taxpayer, no pension → income tax ≈ £6,913.80 (vs £6,486 under rUK rates for the same salary)
