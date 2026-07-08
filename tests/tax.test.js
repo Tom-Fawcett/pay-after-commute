@@ -123,12 +123,12 @@ describe('calculateTax — net-pay and relief-at-source pension', () => {
   });
 
   it('student loan is calculated on the unreduced gross under net-pay/relief-at-source', () => {
-    // salary-sacrifice: niBase=33250 → (33250-28470) × 9% = 430.20
-    // net-pay/relief-at-source: niBase=35000 (full) → (35000-28470) × 9% = 587.70
+    // salary-sacrifice: niBase=33250 → (33250-29385) × 9% = 347.85
+    // net-pay/relief-at-source: niBase=35000 (full) → (35000-29385) × 9% = 505.35
     const ss = calculateTax(35000, 1750, 'plan2', false, 0, 'salary-sacrifice');
     const netPayScheme = calculateTax(35000, 1750, 'plan2', false, 0, 'net-pay');
-    closeTo(ss.studentLoan, 430.20);
-    closeTo(netPayScheme.studentLoan, 587.70);
+    closeTo(ss.studentLoan, 347.85);
+    closeTo(netPayScheme.studentLoan, 505.35);
   });
 
   it('backward compatibility: omitting pensionScheme defaults to salary-sacrifice', () => {
@@ -178,20 +178,20 @@ describe('calculateTax — student loan, no plan', () => {
 });
 
 describe('calculateTax — student loan plans', () => {
-  it('Plan 1 @ £30,000: (30000-26065) × 9% = £354.15', () => {
+  it('Plan 1 @ £30,000: (30000-26900) × 9% = £279.00', () => {
     const r = calculateTax(30000, 0, 'plan1', false);
-    closeTo(r.studentLoan, 354.15);
-    closeTo(r.netPay, 25119.60 - 354.15);
+    closeTo(r.studentLoan, 279.00);
+    closeTo(r.netPay, 25119.60 - 279.00);
   });
 
-  it('Plan 2 @ £35,000: (35000-28470) × 9% = £587.70', () => {
+  it('Plan 2 @ £35,000: (35000-29385) × 9% = £505.35', () => {
     const r = calculateTax(35000, 0, 'plan2', false);
-    closeTo(r.studentLoan, 587.70);
+    closeTo(r.studentLoan, 505.35);
   });
 
-  it('Plan 4 (Scotland) @ £40,000: (40000-32745) × 9% = £652.95', () => {
+  it('Plan 4 (Scotland) @ £40,000: (40000-33795) × 9% = £558.45', () => {
     const r = calculateTax(40000, 0, 'plan4', false);
-    closeTo(r.studentLoan, 652.95);
+    closeTo(r.studentLoan, 558.45);
   });
 
   it('Plan 5 @ £30,000: (30000-25000) × 9% = £450', () => {
@@ -211,9 +211,9 @@ describe('calculateTax — postgraduate loan', () => {
     closeTo(r.studentLoan, 240);
   });
 
-  it('postgrad stacked with Plan 2 @ £35,000: £587.70 + £840 = £1,427.70', () => {
+  it('postgrad stacked with Plan 2 @ £35,000: £505.35 + £840 = £1,345.35', () => {
     const r = calculateTax(35000, 0, 'plan2', true);
-    closeTo(r.studentLoan, 1427.70);
+    closeTo(r.studentLoan, 1345.35);
   });
 });
 
@@ -252,9 +252,9 @@ describe('calculateTax — annual bonus', () => {
   });
 
   it('bonus counts toward student loan repayment (Plan 2)', () => {
-    // gross=40000, bonus=5000 → taxableGross=45000; (45000-28470) × 9% = £1,487.70
+    // gross=40000, bonus=5000 → taxableGross=45000; (45000-29385) × 9% = £1,405.35
     const r = calculateTax(40000, 0, 'plan2', false, 5000);
-    closeTo(r.studentLoan, 1487.70);
+    closeTo(r.studentLoan, 1405.35);
   });
 
   it('bonus does not reduce, or get reduced by, the pension contribution', () => {
@@ -267,7 +267,7 @@ describe('calculateTax — annual bonus', () => {
   it('existing 4-arg calls remain unaffected: bonusAmount defaults to 0', () => {
     const r = calculateTax(30000, 0, 'plan1', false);
     assert.equal(r.bonusAmount, 0);
-    closeTo(r.netPay, 25119.60 - 354.15);
+    closeTo(r.netPay, 25119.60 - 279.00);
   });
 });
 
@@ -281,34 +281,34 @@ describe('calculateTax — Scottish Income Tax', () => {
   });
 
   it('£20,000 gross: starter band full, remainder in basic band', () => {
-    // taxable=7430; starter=2827×19%=537.13; basic=4603×20%=920.60
+    // taxable=7430; starter=3967×19%=753.73; basic=3463×20%=692.60
     const r = calculateTax(20000, 0, 'none', false, 0, 'salary-sacrifice', true);
-    closeTo(r.incomeTax, 1457.73);
+    closeTo(r.incomeTax, 1446.33);
   });
 
   it('£35,000 gross: reaches into the intermediate rate band', () => {
-    // taxable=22430; starter=537.13; basic=2418.80; intermediate=7509×21%=1576.89
+    // taxable=22430; starter=753.73; basic=2597.80; intermediate=5474×21%=1149.54
     const r = calculateTax(35000, 0, 'none', false, 0, 'salary-sacrifice', true);
-    closeTo(r.incomeTax, 4532.82);
+    closeTo(r.incomeTax, 4501.07);
   });
 
   it('£45,000 gross: reaches into the higher rate band', () => {
-    // starter=537.13; basic=2418.80; intermediate=3395.91; higher=1338×42%=561.96
+    // starter=753.73; basic=2597.80; intermediate=2968.56; higher=1338×42%=561.96
     const r = calculateTax(45000, 0, 'none', false, 0, 'salary-sacrifice', true);
-    closeTo(r.incomeTax, 6913.80);
+    closeTo(r.incomeTax, 6882.05);
   });
 
   it('£100,000 gross: higher band full, reaches into advanced rate band', () => {
-    // starter=537.13; basic=2418.80; intermediate=3395.91; higher=31338×42%=13161.96; advanced=25000×45%=11250
+    // starter=753.73; basic=2597.80; intermediate=2968.56; higher=31338×42%=13161.96; advanced=25000×45%=11250
     const r = calculateTax(100000, 0, 'none', false, 0, 'salary-sacrifice', true);
-    closeTo(r.incomeTax, 30763.80);
+    closeTo(r.incomeTax, 30732.05);
   });
 
   it('£150,000 gross: personal allowance taper interacts correctly with the top rate band', () => {
     // taper fully withdraws PA (pa=0); all six bands measured from £0
-    // starter=2925.43; basic=2418.80; intermediate=3395.91; higher=13161.96; advanced=22563; top=24860×48%=11932.80
+    // starter=3142.03; basic=2597.80; intermediate=2968.56; higher=13161.96; advanced=22563; top=24860×48%=11932.80
     const r = calculateTax(150000, 0, 'none', false, 0, 'salary-sacrifice', true);
-    closeTo(r.incomeTax, 56397.90);
+    closeTo(r.incomeTax, 56366.15);
   });
 
   it('below ~£30k, Scottish tax is lower than rUK; above it, Scottish tax is higher', () => {

@@ -1,13 +1,13 @@
-// 2025/26 UK tax rates
+// 2026/27 UK tax rates
 const PERSONAL_ALLOWANCE = 12570;
 const BASIC_RATE_LIMIT = 50270;
 const HIGHER_RATE_LIMIT = 125140;
 const TAPER_START = 100000;
 
-// 2025/26 Scottish Income Tax bands (devolved). Personal allowance and its £100k
+// 2026/27 Scottish Income Tax bands (devolved). Personal allowance and its £100k
 // taper are reserved/UK-wide and apply unchanged — only these band thresholds differ.
-const SCOTTISH_STARTER_LIMIT = 15397;
-const SCOTTISH_BASIC_LIMIT = 27491;
+const SCOTTISH_STARTER_LIMIT = 16537;
+const SCOTTISH_BASIC_LIMIT = 29526;
 const SCOTTISH_INTERMEDIATE_LIMIT = 43662;
 const SCOTTISH_HIGHER_LIMIT = 75000;
 const SCOTTISH_ADVANCED_LIMIT = 125140;
@@ -17,11 +17,11 @@ const NI_UPPER_EARNINGS_LIMIT = 50270;
 const NI_LOWER_RATE = 0.08;
 const NI_UPPER_RATE = 0.02;
 
-// UK student loan / postgraduate loan repayment thresholds (2025/26, Plan 5 effective April 2026)
+// UK student loan / postgraduate loan repayment thresholds (2026/27)
 const STUDENT_LOAN_PLANS = {
-  plan1: { threshold: 26065, rate: 0.09 },
-  plan2: { threshold: 28470, rate: 0.09 },
-  plan4: { threshold: 32745, rate: 0.09 }, // Scotland-domiciled loan; independent of tax jurisdiction
+  plan1: { threshold: 26900, rate: 0.09 },
+  plan2: { threshold: 29385, rate: 0.09 },
+  plan4: { threshold: 33795, rate: 0.09 }, // Scotland-domiciled loan; independent of tax jurisdiction
   plan5: { threshold: 25000, rate: 0.09 },
 };
 const POSTGRAD_LOAN_THRESHOLD = 21000;
