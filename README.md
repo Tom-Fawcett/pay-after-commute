@@ -2,7 +2,7 @@
 
 A small browser tool for UK employees to see what a job's commute actually
 costs against take-home pay. Enter a gross salary, pension contribution and
-commute details (car, train, bus/coach or cycling) to get a 2025/26 UK income
+commute details (car, train, bus/coach or walking/cycling) to get a 2025/26 UK income
 tax + National Insurance breakdown alongside the annual commute cost. Supports
 comparing up to three jobs side by side.
 
