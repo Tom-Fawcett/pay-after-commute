@@ -1,5 +1,7 @@
 # Pay After Commute
 
+**[Try it live](https://tom-fawcett.github.io/pay-after-commute/)**
+
 A small browser tool for UK employees to see what a job's commute actually
 costs against take-home pay. Enter a gross salary, pension contribution and
 commute details (car, train, bus or walking/cycling) to get a 2026/27 UK income
