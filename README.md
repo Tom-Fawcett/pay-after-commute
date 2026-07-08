@@ -1,4 +1,4 @@
-# Commute Cost Calculator
+# Pay After Commute
 
 A small browser tool for UK employees to see what a job's commute actually
 costs against take-home pay. Enter a gross salary, pension contribution and
