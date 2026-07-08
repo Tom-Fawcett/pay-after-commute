@@ -89,6 +89,14 @@ main > * {
 .compare-bar {
   grid-column: 1 / -1;
   padding-bottom: .25rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.compare-label {
+  font-size: .85rem;
+  color: var(--muted);
 }
 
 .mode-toggle {
