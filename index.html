@@ -45,6 +45,13 @@
           </div>
         </div>
         <div class="field">
+          <label for="bonus">Annual bonus <span class="hint">(optional)</span></label>
+          <div class="input-prefix">
+            <span>£</span>
+            <input type="number" id="bonus" min="0" step="500" placeholder="0">
+          </div>
+        </div>
+        <div class="field">
           <label>Pension contribution <span class="hint">(salary sacrifice)</span></label>
           <div class="pension-row">
             <div class="radio-toggle">
@@ -225,6 +232,11 @@
               <td class="amount">—</td>
               <td class="monthly"></td>
             </tr>
+            <tr id="row-bonus" class="row-main" style="display:none">
+              <td>Bonus</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
             <tr class="row-divider"><td colspan="3"><hr></td></tr>
             <tr id="row-tax" class="row-deduction">
               <td>Income tax</td>
@@ -266,7 +278,7 @@
             </tr>
             <tr class="row-spacer"><td colspan="3"></td></tr>
             <tr id="row-remote-equiv" class="row-remote-equiv">
-              <td>Remote equivalent salary <span class="hint">(no commute)</span></td>
+              <td>Remote equivalent pay <span class="hint">(no commute, salary + bonus)</span></td>
               <td class="amount">—</td>
               <td class="monthly"></td>
             </tr>
@@ -291,6 +303,13 @@
           <div class="input-prefix">
             <span>£</span>
             <input type="number" id="b-gross" min="0" step="1000" value="35000" placeholder="35000">
+          </div>
+        </div>
+        <div class="field">
+          <label for="b-bonus">Annual bonus <span class="hint">(optional)</span></label>
+          <div class="input-prefix">
+            <span>£</span>
+            <input type="number" id="b-bonus" min="0" step="500" placeholder="0">
           </div>
         </div>
         <div class="field">
@@ -478,6 +497,13 @@
           <div class="input-prefix">
             <span>£</span>
             <input type="number" id="c-gross" min="0" step="1000" value="35000" placeholder="35000">
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-bonus">Annual bonus <span class="hint">(optional)</span></label>
+          <div class="input-prefix">
+            <span>£</span>
+            <input type="number" id="c-bonus" min="0" step="500" placeholder="0">
           </div>
         </div>
         <div class="field">
@@ -672,6 +698,13 @@
               <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-diff"><span class="diff"></span></td>
             </tr>
+            <tr id="cmp-bonus" class="cmp-main">
+              <td>Bonus</td>
+              <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>
+              <td class="col-diff"><span class="diff"></span></td>
+            </tr>
             <tr class="cmp-divider"><td colspan="10"><hr></td></tr>
             <tr id="cmp-tax" class="cmp-deduction">
               <td>Income tax</td>
@@ -727,7 +760,7 @@
             </tr>
             <tr class="cmp-spacer"><td colspan="10"></td></tr>
             <tr id="cmp-remote-equiv" class="cmp-remote-equiv">
-              <td>Remote equivalent salary <span class="hint">(no commute)</span></td>
+              <td>Remote equivalent pay <span class="hint">(no commute, salary + bonus)</span></td>
               <td class="col-a"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-b"><span class="amount"></span><span class="monthly"></span></td>
               <td class="col-c"><span class="amount"></span><span class="monthly"></span></td>

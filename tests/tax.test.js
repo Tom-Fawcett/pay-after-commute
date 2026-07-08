@@ -170,6 +170,53 @@ describe('calculateTax — unrecognized student loan plan', () => {
   });
 });
 
+// ── calculateTax — annual bonus ─────────────────────────────────────────────────
+
+describe('calculateTax — annual bonus', () => {
+  it('plain bonus is taxed as ordinary income on top of salary', () => {
+    // gross=30000, bonus=5000 → taxableGross=35000; taxable income=35000-12570=22430
+    // tax = 22430 × 20% = 4486; NI = 22430 × 8% = 1794.40
+    // net = 30000 - 4486 - 1794.40 + 5000 = 28719.60
+    const r = calculateTax(30000, 0, 'none', false, 5000);
+    assert.equal(r.bonusAmount, 5000);
+    closeTo(r.incomeTax, 4486);
+    closeTo(r.nationalInsurance, 1794.40);
+    closeTo(r.netPay, 28719.60);
+  });
+
+  it('bonus pushes someone over the £100k taper who would not otherwise cross it', () => {
+    // gross=95000 (below TAPER_START alone), bonus=10000 → taxableGross=105000
+    // reduction = floor((105000-100000)/2) = 2500; PA = 10070
+    // basic band = min(94930, 50270-10070=40200) × 20% = 8040
+    // higher band = min(94930-40200=54730, 74870) × 40% = 21892; total tax = 29932
+    // NI: 37700×8%=3016 + 54730×2%=1094.60 = 4110.60
+    // net = 95000 - 29932 - 4110.60 + 10000 = 70957.40
+    const r = calculateTax(95000, 0, 'none', false, 10000);
+    closeTo(r.incomeTax, 29932);
+    closeTo(r.nationalInsurance, 4110.60);
+    closeTo(r.netPay, 70957.40);
+  });
+
+  it('bonus counts toward student loan repayment (Plan 2)', () => {
+    // gross=40000, bonus=5000 → taxableGross=45000; (45000-28470) × 9% = £1,487.70
+    const r = calculateTax(40000, 0, 'plan2', false, 5000);
+    closeTo(r.studentLoan, 1487.70);
+  });
+
+  it('bonus does not reduce, or get reduced by, the pension contribution', () => {
+    // gross=50000, pension=2500 (fixed), bonus=5000 → taxableGross = 50000-2500+5000 = 52500
+    const r = calculateTax(50000, 2500, 'none', false, 5000);
+    assert.equal(r.pensionAmount, 2500); // unaffected by bonus
+    assert.equal(r.bonusAmount, 5000);   // unaffected by pension
+  });
+
+  it('existing 4-arg calls remain unaffected: bonusAmount defaults to 0', () => {
+    const r = calculateTax(30000, 0, 'plan1', false);
+    assert.equal(r.bonusAmount, 0);
+    closeTo(r.netPay, 25119.60 - 354.15);
+  });
+});
+
 // ── findRemoteEquivalentGross ─────────────────────────────────────────────────
 
 describe('findRemoteEquivalentGross', () => {
@@ -220,5 +267,12 @@ describe('findRemoteEquivalentGross', () => {
     const result = findRemoteEquivalentGross(effectiveNet, 0, 'plan2', false);
     const check = calculateTax(result, 0, 'plan2', false);
     closeTo(check.netPay, effectiveNet, 1);
+  });
+
+  it('remote equivalent search ignores bonus (bonus is a one-off, not part of a repeatable salary)', () => {
+    const { netPay } = calculateTax(35000, 1750, 'none', false, 5000); // netPay includes the £5k bonus
+    const result = findRemoteEquivalentGross(netPay, 1750);
+    const check = calculateTax(result, 1750); // no bonus arg — remote-equivalent is base-salary only
+    closeTo(check.netPay, netPay, 1);
   });
 });

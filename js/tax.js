@@ -80,23 +80,27 @@ function calculateStudentLoan(niableGross, plan, hasPostgradLoan) {
  * @param {number} pensionAmount  Annual pension contribution in £ (salary sacrifice)
  * @param {'none'|'plan1'|'plan2'|'plan4'|'plan5'} [studentLoanPlan]  Student loan repayment plan
  * @param {boolean} [hasPostgradLoan]  Whether a postgraduate loan repayment also applies
- * @returns {{ incomeTax, nationalInsurance, pensionAmount, studentLoan, netPay }}
+ * @param {number} [bonusAmount]  Annual one-off bonus in £, taxed as ordinary income; not reduced by pension
+ * @returns {{ incomeTax, nationalInsurance, pensionAmount, studentLoan, bonusAmount, netPay }}
  */
-export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false) {
+export function calculateTax(grossSalary, pensionAmount, studentLoanPlan = 'none', hasPostgradLoan = false, bonusAmount = 0) {
   const pension = Math.min(Math.max(0, pensionAmount), grossSalary);
-  // Salary sacrifice: reduces both taxable income and NI-able earnings
-  const taxableGross = grossSalary - pension;
+  const bonus = Math.max(0, bonusAmount);
+  // Salary sacrifice: reduces both taxable income and NI-able earnings.
+  // Bonus is ordinary taxable income on top — not reduced by the pension.
+  const taxableGross = grossSalary - pension + bonus;
 
   const incomeTax = calculateIncomeTax(taxableGross);
   const nationalInsurance = calculateNI(taxableGross);
   const studentLoan = calculateStudentLoan(taxableGross, studentLoanPlan, hasPostgradLoan);
-  const netPay = grossSalary - pension - incomeTax - nationalInsurance - studentLoan;
+  const netPay = grossSalary - pension - incomeTax - nationalInsurance - studentLoan + bonus;
 
   return {
     incomeTax,
     nationalInsurance,
     pensionAmount: pension,
     studentLoan,
+    bonusAmount: bonus,
     netPay,
   };
 }
