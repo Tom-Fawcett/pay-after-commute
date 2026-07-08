@@ -219,24 +219,13 @@ function activateTab(mode, slot = 'a') {
   update();
 }
 
-// ── Train sub-sections ────────────────────────────────────────────────────────
+// ── Train / bus ticket sub-sections ──────────────────────────────────────────
 
-function updateTrainSections(slot = 'a') {
-  const type = elFor('train-type', slot)?.value || 'season';
+function updateTicketSections(kind, slot = 'a') {
+  const type = elFor(`${kind}-type`, slot)?.value || 'season';
   const prefix = slot === 'a' ? '' : `${slot}-`;
-  const season = document.getElementById(`${prefix}train-season-section`);
-  const daily  = document.getElementById(`${prefix}train-daily-section`);
-  if (season) season.hidden = type !== 'season';
-  if (daily)  daily.hidden  = type !== 'daily';
-}
-
-// ── Bus sub-sections ──────────────────────────────────────────────────────────
-
-function updateBusSections(slot = 'a') {
-  const type = elFor('bus-type', slot)?.value || 'season';
-  const prefix = slot === 'a' ? '' : `${slot}-`;
-  const season = document.getElementById(`${prefix}bus-season-section`);
-  const daily  = document.getElementById(`${prefix}bus-daily-section`);
+  const season = document.getElementById(`${prefix}${kind}-season-section`);
+  const daily  = document.getElementById(`${prefix}${kind}-daily-section`);
   if (season) season.hidden = type !== 'season';
   if (daily)  daily.hidden  = type !== 'daily';
 }
@@ -386,12 +375,12 @@ function restoreState() {
     });
   }
 
-  updateTrainSections('a');
-  updateTrainSections('b');
-  updateTrainSections('c');
-  updateBusSections('a');
-  updateBusSections('b');
-  updateBusSections('c');
+  updateTicketSections('train', 'a');
+  updateTicketSections('train', 'b');
+  updateTicketSections('train', 'c');
+  updateTicketSections('bus', 'a');
+  updateTicketSections('bus', 'b');
+  updateTicketSections('bus', 'c');
 
   // Restore job count (backward-compat: old data may have compareMode bool)
   const savedCount = data.jobCount ?? (data.compareMode ? 2 : 1);
@@ -441,12 +430,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const inB = e.target.closest('#b-salary-section, #b-working-pattern, .job-col[data-slot="b"] .commute-panel') || e.target.id === 'b-job-label';
     const inC = e.target.closest('#c-salary-section, #c-working-pattern, .job-col[data-slot="c"] .commute-panel') || e.target.id === 'c-job-label';
     if (inA || inB || inC) {
-      if (e.target.id === 'train-type')   updateTrainSections('a');
-      if (e.target.id === 'b-train-type') updateTrainSections('b');
-      if (e.target.id === 'c-train-type') updateTrainSections('c');
-      if (e.target.id === 'bus-type')     updateBusSections('a');
-      if (e.target.id === 'b-bus-type')   updateBusSections('b');
-      if (e.target.id === 'c-bus-type')   updateBusSections('c');
+      if (e.target.id === 'train-type')   updateTicketSections('train', 'a');
+      if (e.target.id === 'b-train-type') updateTicketSections('train', 'b');
+      if (e.target.id === 'c-train-type') updateTicketSections('train', 'c');
+      if (e.target.id === 'bus-type')     updateTicketSections('bus', 'a');
+      if (e.target.id === 'b-bus-type')   updateTicketSections('bus', 'b');
+      if (e.target.id === 'c-bus-type')   updateTicketSections('bus', 'c');
       update();
     }
   });
