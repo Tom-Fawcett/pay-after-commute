@@ -12,7 +12,7 @@ if [[ -z "$file_path" ]]; then
 fi
 
 case "$file_path" in
-  */js/*.js|*/tests/*.js)
+  */js/*.js|*/tests/*.test.js)
     cd "${CLAUDE_PROJECT_DIR:-.}"
     npm test
     ;;

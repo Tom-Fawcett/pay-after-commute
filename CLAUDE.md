@@ -31,6 +31,14 @@ npx playwright install chromium
 
 The Chromium binary installs to `~/.cache/ms-playwright` (outside the repo), so it's never a commit candidate. Serve the app first (`python3 -m http.server 4321`), then drive it with a short Playwright script against `http://localhost:4321`.
 
+There's also an automated Playwright spec, `tests/persist.spec.js`, covering `js/main.js`'s `localStorage` persist/restore logic (round-tripping fields across a reload for all three job slots, legacy-data backward-compat, and default-state fallback) — this is the one part of `main.js` that's otherwise untested, since `npm test` only covers `tax.js`/`commute.js`. Run it with:
+
+```
+npm run test:browser
+```
+
+`playwright.config.js` starts/reuses a server on port 4321 automatically, so no manual `http.server` step is needed for this command. Kept as a separate script (not part of `npm test`) since it requires the one-time Playwright install above.
+
 ## Architecture
 
 Vanilla HTML/CSS/ES-module JS. Three JS files imported via `<script type="module">`:

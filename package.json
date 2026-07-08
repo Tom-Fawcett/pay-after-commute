@@ -1,7 +1,8 @@
 {
   "type": "module",
   "scripts": {
-    "test": "node --test --test-reporter=spec tests/tax.test.js tests/commute.test.js"
+    "test": "node --test --test-reporter=spec tests/tax.test.js tests/commute.test.js",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1"

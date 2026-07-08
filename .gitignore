@@ -1,5 +1,6 @@
 TODO
 *.swp
 node_modules/
+test-results/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
