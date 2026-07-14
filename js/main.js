@@ -2,6 +2,7 @@ import { calculateTax, findRemoteEquivalentGross } from './tax.js';
 import { calculateCommuteCost } from './commute.js';
 
 const STORAGE_KEY = 'commute-calc-state';
+const THEME_KEY = 'commute-calc-theme';
 
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
 const gbpDecimal = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -396,9 +397,35 @@ function updatePensionLabel(type, slot = 'a') {
   if (el) el.textContent = type === 'percent' ? '%' : '£';
 }
 
+// ── Theme ─────────────────────────────────────────────────────────────────────
+
+function getPreferredTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch (_) {}
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.getElementById('theme-toggle')?.setAttribute('aria-pressed', String(theme === 'dark'));
+}
+
+function initTheme() {
+  applyTheme(getPreferredTheme());
+  document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+  });
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+
   // Tab clicks
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
