@@ -667,3 +667,5 @@ footer {
   border-top: 1px solid var(--border);
   background: var(--card);
 }
+
+footer a, footer a:visited { color: var(--accent); }
