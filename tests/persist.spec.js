@@ -8,8 +8,17 @@ async function setPensionType(page, slot, value) {
   await page.locator(`input[name="${name}"][value="${value}"]`).dispatchEvent('click');
 }
 
+async function toggleJob(page, slot) {
+  await page.locator(`.job-chip[data-slot="${slot}"] [data-action="toggle"]`).click();
+}
+
+async function deleteJob(page, slot) {
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator(`.job-chip[data-slot="${slot}"] [data-action="delete"]`).click();
+}
+
 test.describe('localStorage persistence', () => {
-  test('round-trips job A/B/C fields, commute mode, and job count across a reload', async ({ page }) => {
+  test('round-trips job A/B/C fields, commute mode, and which jobs are visible across a reload', async ({ page }) => {
     await page.goto('/');
 
     // Job A — car mode
@@ -29,8 +38,9 @@ test.describe('localStorage persistence', () => {
     await page.fill('#car-fuel', '145');
     await page.fill('#car-parking', '2.5');
 
-    // Switch to 3-job mode to reveal B and C
-    await page.locator('.mode-btn[data-jobs="3"]').click();
+    // Show Job B and Job C
+    await toggleJob(page, 'b');
+    await toggleJob(page, 'c');
 
     // Job B — train mode, daily ticket
     await page.fill('#b-job-label', 'Beta Ltd');
@@ -61,10 +71,12 @@ test.describe('localStorage persistence', () => {
 
     await page.reload();
 
-    // Job count restored
-    await expect(page.locator('.mode-btn[data-jobs="3"]')).toHaveClass(/active/);
+    // Visibility restored
     await expect(page.locator('.job-col[data-slot="b"]')).not.toBeHidden();
     await expect(page.locator('.job-col[data-slot="c"]')).not.toBeHidden();
+    await expect(page.locator('.job-chip[data-slot="a"] [data-action="toggle"]')).toHaveText('Hide');
+    await expect(page.locator('.job-chip[data-slot="b"] [data-action="toggle"]')).toHaveText('Hide');
+    await expect(page.locator('.job-chip[data-slot="c"] [data-action="toggle"]')).toHaveText('Hide');
 
     // Job A
     await expect(page.locator('#job-label')).toHaveValue('Acme Corp');
@@ -112,7 +124,7 @@ test.describe('localStorage persistence', () => {
     await expect(page.locator('#c-bus-period')).toHaveValue('annual');
   });
 
-  test('falls back to 2-job mode for legacy data using compareMode instead of jobCount', async ({ page }) => {
+  test('falls back to A+B visible for legacy data using compareMode instead of jobCount', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.setItem('commute-calc-state', JSON.stringify({
@@ -123,10 +135,28 @@ test.describe('localStorage persistence', () => {
     });
     await page.reload();
 
-    await expect(page.locator('.mode-btn[data-jobs="2"]')).toHaveClass(/active/);
     await expect(page.locator('.job-col[data-slot="b"]')).not.toBeHidden();
     await expect(page.locator('.job-col[data-slot="c"]')).toBeHidden();
     await expect(page.locator('#gross')).toHaveValue('40000');
+  });
+
+  test('legacy saved data with jobCount but no hiddenSlots restores all jobs visible', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+      localStorage.setItem('commute-calc-state', JSON.stringify({
+        gross: '40000',
+        mode: 'car',
+        jobCount: 3,
+      }));
+    });
+    await page.reload();
+
+    await expect(page.locator('.job-col[data-slot="a"]')).not.toBeHidden();
+    await expect(page.locator('.job-col[data-slot="b"]')).not.toBeHidden();
+    await expect(page.locator('.job-col[data-slot="c"]')).not.toBeHidden();
+    await expect(page.locator('.compare-table th.col-a')).not.toBeHidden();
+    await expect(page.locator('.compare-table th.col-b')).not.toBeHidden();
+    await expect(page.locator('.compare-table th.col-c')).not.toBeHidden();
   });
 
   test('defaults sensibly with no saved state', async ({ page }) => {
@@ -134,8 +164,11 @@ test.describe('localStorage persistence', () => {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
 
-    await expect(page.locator('.mode-btn[data-jobs="1"]')).toHaveClass(/active/);
     await expect(page.locator('.job-col[data-slot="b"]')).toBeHidden();
+    await expect(page.locator('.job-col[data-slot="c"]')).toBeHidden();
+    await expect(page.locator('.job-chip[data-slot="a"]')).not.toHaveClass(/is-hidden/);
+    await expect(page.locator('.job-chip[data-slot="b"]')).toHaveClass(/is-hidden/);
+    await expect(page.locator('.job-chip[data-slot="b"] [data-action="toggle"]')).toHaveText('Show');
     await expect(page.locator('#office-days')).toHaveValue('5');
     await expect(page.locator('#days-off')).toHaveValue('33');
     await expect(page.locator('input[name="pensionType"][value="percent"]')).toBeChecked();
@@ -143,5 +176,91 @@ test.describe('localStorage persistence', () => {
     await expect(page.locator('#student-loan-plan')).toHaveValue('none');
     await expect(page.locator('#postgrad-loan')).not.toBeChecked();
     await expect(page.locator('#scottish-taxpayer')).not.toBeChecked();
+  });
+
+  test('the only visible job cannot be hidden', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.job-chip[data-slot="a"] [data-action="toggle"]')).toBeDisabled();
+  });
+
+  test('hiding a job removes it from inputs and comparison, and persists across a reload; its chip stays visible and toggles back', async ({ page }) => {
+    await page.goto('/');
+    await toggleJob(page, 'b');
+    await toggleJob(page, 'c');
+
+    await toggleJob(page, 'a');
+
+    await expect(page.locator('.job-chip[data-slot="a"]')).not.toBeHidden();
+    await expect(page.locator('.job-chip[data-slot="a"]')).toHaveClass(/is-hidden/);
+    await expect(page.locator('.job-chip[data-slot="a"] [data-action="toggle"]')).toHaveText('Show');
+    await expect(page.locator('.job-col[data-slot="a"]')).toBeHidden();
+    await expect(page.locator('.compare-table th.col-a')).toBeHidden();
+    await expect(page.locator('.compare-table th.col-b')).not.toBeHidden();
+    await expect(page.locator('.compare-table th.col-c')).not.toBeHidden();
+    await expect(page.locator('.compare-table th.col-diff')).not.toBeHidden();
+
+    await page.reload();
+
+    await expect(page.locator('.job-chip[data-slot="a"]')).not.toBeHidden();
+    await expect(page.locator('.job-chip[data-slot="a"] [data-action="toggle"]')).toHaveText('Show');
+    await expect(page.locator('.job-col[data-slot="a"]')).toBeHidden();
+    await expect(page.locator('.compare-table th.col-a')).toBeHidden();
+
+    // Bring it straight back from its own chip — no "Add job" button involved
+    await toggleJob(page, 'a');
+    await expect(page.locator('.job-chip[data-slot="a"] [data-action="toggle"]')).toHaveText('Hide');
+    await expect(page.locator('.job-col[data-slot="a"]')).not.toBeHidden();
+    await expect(page.locator('.compare-table th.col-a')).not.toBeHidden();
+  });
+
+  test('showing a specific hidden job does not depend on slot order', async ({ page }) => {
+    await page.goto('/');
+    // Both B and C are hidden by default; show C directly without touching B first.
+    await toggleJob(page, 'c');
+
+    await expect(page.locator('.job-col[data-slot="c"]')).not.toBeHidden();
+    await expect(page.locator('.job-col[data-slot="b"]')).toBeHidden();
+    await expect(page.locator('.job-chip[data-slot="b"] [data-action="toggle"]')).toHaveText('Show');
+    await expect(page.locator('.job-chip[data-slot="c"] [data-action="toggle"]')).toHaveText('Hide');
+  });
+
+  test('deleting a job resets its fields and hides it, persisting across a reload', async ({ page }) => {
+    await page.goto('/');
+    await toggleJob(page, 'b');
+
+    await page.fill('#b-job-label', 'Beta Ltd');
+    await page.fill('#b-gross', '55000');
+    await page.fill('#b-office-days', '3');
+    await page.fill('#b-days-off', '25');
+    await page.locator('.job-col[data-slot="b"] .tab-btn[data-mode="train"]').click();
+
+    await deleteJob(page, 'b');
+
+    await expect(page.locator('.job-chip[data-slot="b"]')).not.toBeHidden();
+    await expect(page.locator('.job-chip[data-slot="b"] [data-action="toggle"]')).toHaveText('Show');
+    await expect(page.locator('.job-col[data-slot="b"]')).toBeHidden();
+    await expect(page.locator('#b-job-label')).toHaveValue('');
+    await expect(page.locator('#b-gross')).toHaveValue('35000');
+    await expect(page.locator('#b-office-days')).toHaveValue('5');
+    await expect(page.locator('#b-days-off')).toHaveValue('33');
+    await expect(page.locator('.job-col[data-slot="b"] .tab-btn.active')).toHaveAttribute('data-mode', 'car');
+
+    await page.reload();
+
+    await expect(page.locator('.job-chip[data-slot="b"] [data-action="toggle"]')).toHaveText('Show');
+    await expect(page.locator('.job-col[data-slot="b"]')).toBeHidden();
+    await expect(page.locator('#b-job-label')).toHaveValue('');
+    await expect(page.locator('#b-gross')).toHaveValue('35000');
+  });
+
+  test('deleting the only visible job clears its fields but keeps it visible', async ({ page }) => {
+    await page.goto('/');
+    await page.fill('#gross', '99000');
+
+    await deleteJob(page, 'a');
+
+    await expect(page.locator('.job-chip[data-slot="a"]')).not.toHaveClass(/is-hidden/);
+    await expect(page.locator('.job-col[data-slot="a"]')).not.toBeHidden();
+    await expect(page.locator('#gross')).toHaveValue('35000');
   });
 });

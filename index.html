@@ -31,14 +31,24 @@
   </header>
 
   <main>
-    <!-- Mode toggle bar -->
-    <div class="compare-bar">
-      <span class="compare-label">Compare</span>
-      <div class="mode-toggle" role="group" aria-label="Number of jobs to compare">
-        <button class="mode-btn active" data-jobs="1">1 job</button>
-        <button class="mode-btn" data-jobs="2">2 jobs</button>
-        <button class="mode-btn" data-jobs="3">3 jobs</button>
-      </div>
+    <!-- Job management bar -->
+    <div class="job-bar" role="group" aria-label="Manage jobs">
+      <span class="job-bar-label">Jobs</span>
+      <span class="job-chip" data-slot="a">
+        <span class="job-chip-label">Job A</span>
+        <button type="button" class="job-chip-action" data-action="toggle" data-slot="a">Hide</button>
+        <button type="button" class="job-chip-action" data-action="delete" data-slot="a">Delete</button>
+      </span>
+      <span class="job-chip is-hidden" data-slot="b">
+        <span class="job-chip-label">Job B</span>
+        <button type="button" class="job-chip-action" data-action="toggle" data-slot="b">Show</button>
+        <button type="button" class="job-chip-action" data-action="delete" data-slot="b">Delete</button>
+      </span>
+      <span class="job-chip is-hidden" data-slot="c">
+        <span class="job-chip-label">Job C</span>
+        <button type="button" class="job-chip-action" data-action="toggle" data-slot="c">Show</button>
+        <button type="button" class="job-chip-action" data-action="delete" data-slot="c">Delete</button>
+      </span>
     </div>
 
     <!-- ── Job A ── -->
@@ -248,73 +258,6 @@
         </div>
       </div>
     </div><!-- /job-col a -->
-
-    <!-- ── Single-mode results ── -->
-    <aside class="results" aria-label="Calculation results" aria-live="polite">
-      <div class="card results-card">
-        <h2>Results <span class="tax-year">2026/27</span></h2>
-        <table class="results-table">
-          <tbody>
-            <tr id="row-gross" class="row-main">
-              <td>Gross salary</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr id="row-bonus" class="row-main" style="display:none">
-              <td>Bonus</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr class="row-divider"><td colspan="3"><hr></td></tr>
-            <tr id="row-tax" class="row-deduction">
-              <td>Income tax</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr id="row-ni" class="row-deduction">
-              <td>National Insurance</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr id="row-pension" class="row-deduction" style="display:none">
-              <td>Pension</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr id="row-student-loan" class="row-deduction" style="display:none">
-              <td>Student loan</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr class="row-divider"><td colspan="3"><hr></td></tr>
-            <tr id="row-takehome" class="row-subtotal">
-              <td>Take-home pay</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr class="row-spacer"><td colspan="3"></td></tr>
-            <tr id="row-commute" class="row-deduction">
-              <td>Commuting cost</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr class="row-divider"><td colspan="3"><hr></td></tr>
-            <tr id="row-effective" class="row-effective">
-              <td>Effective net pay</td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-            <tr class="row-spacer"><td colspan="3"></td></tr>
-            <tr id="row-remote-equiv" class="row-remote-equiv">
-              <td>Remote equivalent pay <span class="hint">(no commute, salary + bonus)</span></td>
-              <td class="amount">—</td>
-              <td class="monthly"></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="disclaimer">Estimates only. Does not include benefits in kind or other deductions. Assumes tax code 1257L.</p>
-      </div>
-    </aside>
 
     <!-- ── Job B (hidden in 1-job mode) ── -->
     <div class="job-col" data-slot="b" hidden>
@@ -731,6 +674,73 @@
         </div>
       </div>
     </div><!-- /job-col c -->
+
+    <!-- ── Single-mode results ── -->
+    <aside class="results" aria-label="Calculation results" aria-live="polite">
+      <div class="card results-card">
+        <h2>Results <span class="tax-year">2026/27</span></h2>
+        <table class="results-table">
+          <tbody>
+            <tr id="row-gross" class="row-main">
+              <td>Gross salary</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr id="row-bonus" class="row-main" style="display:none">
+              <td>Bonus</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-divider"><td colspan="3"><hr></td></tr>
+            <tr id="row-tax" class="row-deduction">
+              <td>Income tax</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr id="row-ni" class="row-deduction">
+              <td>National Insurance</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr id="row-pension" class="row-deduction" style="display:none">
+              <td>Pension</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr id="row-student-loan" class="row-deduction" style="display:none">
+              <td>Student loan</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-divider"><td colspan="3"><hr></td></tr>
+            <tr id="row-takehome" class="row-subtotal">
+              <td>Take-home pay</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-spacer"><td colspan="3"></td></tr>
+            <tr id="row-commute" class="row-deduction">
+              <td>Commuting cost</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-divider"><td colspan="3"><hr></td></tr>
+            <tr id="row-effective" class="row-effective">
+              <td>Effective net pay</td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+            <tr class="row-spacer"><td colspan="3"></td></tr>
+            <tr id="row-remote-equiv" class="row-remote-equiv">
+              <td>Remote equivalent pay <span class="hint">(no commute, salary + bonus)</span></td>
+              <td class="amount">—</td>
+              <td class="monthly"></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="disclaimer">Estimates only. Does not include benefits in kind or other deductions. Assumes tax code 1257L.</p>
+      </div>
+    </aside>
 
     <!-- ── Compare results table (hidden in 1-job mode) ── -->
     <div class="compare-results" hidden aria-live="polite">

@@ -10,8 +10,6 @@ const gbpDecimal = new Intl.NumberFormat('en-GB', { style: 'currency', currency:
 function fmt(n) { return gbp.format(n); }
 function fmtMo(n) { return gbpDecimal.format(n / 12) + '/mo'; }
 
-let jobCount = 1;
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function elFor(id, slot) {
@@ -20,6 +18,10 @@ function elFor(id, slot) {
 
 function colFor(slot) {
   return document.querySelector(`.job-col[data-slot="${slot}"]`);
+}
+
+function chipFor(slot) {
+  return document.querySelector(`.job-chip[data-slot="${slot}"]`);
 }
 
 const SLOT_DEFAULTS = { a: 'Job A', b: 'Job B', c: 'Job C' };
@@ -31,11 +33,19 @@ function getJobLabel(slot) {
 function syncJobLabels() {
   ['a', 'b', 'c'].forEach(slot => {
     const label = getJobLabel(slot);
-    const chip = colFor(slot)?.querySelector('.job-label');
-    if (chip) chip.textContent = label;
+    const badge = colFor(slot)?.querySelector('.job-label');
+    if (badge) badge.textContent = label;
     const th = document.querySelector(`.compare-table th.col-${slot}`);
     if (th) th.textContent = label;
+    const chipLabel = chipFor(slot)?.querySelector('.job-chip-label');
+    if (chipLabel) chipLabel.textContent = label;
   });
+}
+
+// ── Job visibility ────────────────────────────────────────────────────────────
+
+function visibleSlots() {
+  return ['a', 'b', 'c'].filter(s => !colFor(s).hidden);
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -80,10 +90,10 @@ function setRow(id, annual, showMo = true) {
   if (mo) mo.textContent = showMo ? fmtMo(annual) : '';
 }
 
-function updateSingleMode() {
-  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme, isScottish } = readStateForSlot('a');
+function updateSingleMode(slot) {
+  const { gross, pensionAmount, mode, commuteInputs, commuteDays, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme, isScottish } = readStateForSlot(slot);
 
-  document.getElementById('commute-days-display').textContent = commuteDays;
+  elFor('commute-days-display', slot).textContent = commuteDays;
 
   const tax = calculateTax(gross, pensionAmount, studentLoanPlan, hasPostgradLoan, bonus, pensionScheme, isScottish);
   const commute = calculateCommuteCost(mode, commuteInputs);
@@ -132,8 +142,7 @@ function setCmpDiff(rowId, diff, sign) {
   }
 }
 
-function updateCompareMode() {
-  const slots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
+function updateCompareMode(slots) {
   const states  = slots.map(s => readStateForSlot(s));
   const taxes   = states.map(s => calculateTax(s.gross, s.pensionAmount, s.studentLoanPlan, s.hasPostgradLoan, s.bonus, s.pensionScheme, s.isScottish));
   const commutes = states.map((s, i) => calculateCommuteCost(s.mode, s.commuteInputs));
@@ -141,11 +150,10 @@ function updateCompareMode() {
   const remoteEquivs = taxes.map((t, i) => findRemoteEquivalentGross(effectives[i], t.pensionAmount, states[i].studentLoanPlan, states[i].hasPostgradLoan, states[i].pensionScheme, states[i].isScottish));
 
   slots.forEach((s, i) => {
-    const displayId = s === 'a' ? 'commute-days-display' : `${s}-commute-days-display`;
-    document.getElementById(displayId).textContent = states[i].commuteDays;
+    elFor('commute-days-display', s).textContent = states[i].commuteDays;
   });
 
-  // sign: 1 = positive diff is better; -1 = worse; 0 = neutral (diff column only shown in 2-job mode)
+  // sign: 1 = positive diff is better; -1 = worse; 0 = neutral (diff column only shown when exactly 2 jobs are visible)
   const rowDefs = [
     { id: 'cmp-gross',        vals: states.map(s => s.gross),            ded: false, sign: 1  },
     { id: 'cmp-bonus',        vals: taxes.map(t => t.bonusAmount),       ded: false, sign: 1  },
@@ -161,7 +169,7 @@ function updateCompareMode() {
 
   rowDefs.forEach(({ id, vals, ded, sign }) => {
     slots.forEach((s, i) => setCmpCell(id, `.col-${s}`, vals[i], ded));
-    if (jobCount === 2) setCmpDiff(id, vals[1] - vals[0], sign);
+    if (slots.length === 2) setCmpDiff(id, vals[1] - vals[0], sign);
   });
 
   const showBonus = taxes.some(t => t.bonusAmount > 0);
@@ -178,13 +186,14 @@ function updateCompareMode() {
 
 function update() {
   syncJobLabels();
-  if (jobCount === 1) {
-    updateSingleMode();
+  const slots = visibleSlots();
+  if (slots.length === 1) {
+    updateSingleMode(slots[0]);
   } else {
-    updateCompareMode();
+    updateCompareMode(slots);
   }
-  persistState();
-  syncCommuteCardHeights();
+  persistState(slots);
+  syncCommuteCardHeights(slots);
 }
 
 // ── Commute card height sync (compare mode) ─────────────────────────────────────
@@ -194,21 +203,20 @@ function commuteCardFor(slot) {
   return cards?.[cards.length - 1];
 }
 
-function syncCommuteCardHeights() {
+function syncCommuteCardHeights(slots = visibleSlots()) {
   const allCards = ['a', 'b', 'c'].map(commuteCardFor).filter(Boolean);
   allCards.forEach(c => { c.style.minHeight = ''; });
 
-  if (jobCount < 2 || !window.matchMedia('(min-width: 680px)').matches) return;
+  if (slots.length < 2 || !window.matchMedia('(min-width: 680px)').matches) return;
 
-  const activeSlots = jobCount === 3 ? ['a', 'b', 'c'] : ['a', 'b'];
-  const activeCards = activeSlots.map(commuteCardFor).filter(Boolean);
+  const activeCards = slots.map(commuteCardFor).filter(Boolean);
   const tallest = Math.max(...activeCards.map(c => c.offsetHeight));
   activeCards.forEach(c => { c.style.minHeight = `${tallest}px`; });
 }
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
 
-function activateTab(mode, slot = 'a') {
+function setActiveTab(slot, mode) {
   const col = colFor(slot);
   col.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.mode === mode);
@@ -217,6 +225,10 @@ function activateTab(mode, slot = 'a') {
   col.querySelectorAll('.commute-panel').forEach(panel => {
     panel.hidden = panel.dataset.mode !== mode;
   });
+}
+
+function activateTab(mode, slot = 'a') {
+  setActiveTab(slot, mode);
   update();
 }
 
@@ -231,35 +243,77 @@ function updateTicketSections(kind, slot = 'a') {
   if (daily)  daily.hidden  = type !== 'daily';
 }
 
-// ── Job count / mode toggle ───────────────────────────────────────────────────
+// ── Job visibility control ────────────────────────────────────────────────────
 
-function setJobCount(n) {
-  jobCount = n;
+function refreshJobVisibility() {
+  const slots = visibleSlots();
   const main = document.querySelector('main');
-  main.classList.toggle('compare-active', n >= 2);
-  main.classList.toggle('compare-3', n === 3);
+  main.classList.toggle('compare-active', slots.length >= 2);
+  main.classList.toggle('compare-3', slots.length === 3);
 
-  colFor('b').hidden = n < 2;
-  colFor('c').hidden = n < 3;
-  document.querySelector('.compare-results').hidden = n < 2;
-  document.querySelector('.results').hidden = n >= 2;
+  document.querySelector('.compare-results').hidden = slots.length < 2;
+  document.querySelector('.results').hidden = slots.length >= 2;
 
-  // Show/hide Job C column and diff column in compare table
-  document.querySelectorAll('.col-c').forEach(el => {
-    el.style.display = n === 3 ? '' : 'none';
-  });
   document.querySelectorAll('.col-diff').forEach(el => {
-    el.style.display = n === 2 ? '' : 'none';
+    el.style.display = slots.length === 2 ? '' : 'none';
   });
 
-  document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.classList.toggle('active', parseInt(btn.dataset.jobs) === n);
+  ['a', 'b', 'c'].forEach(s => {
+    const isHidden = !slots.includes(s);
+    document.querySelectorAll(`.col-${s}`).forEach(el => {
+      el.style.display = isHidden ? 'none' : '';
+    });
+
+    const chip = chipFor(s);
+    if (!chip) return;
+    chip.classList.toggle('is-hidden', isHidden);
+    const toggleBtn = chip.querySelector('[data-action="toggle"]');
+    if (toggleBtn) {
+      toggleBtn.textContent = isHidden ? 'Show' : 'Hide';
+      toggleBtn.disabled = !isHidden && slots.length <= 1;
+    }
   });
+}
+
+// The single place that ever flips a slot's visibility, so the "never hide the
+// last visible job" rule and the chip UI can't drift out of sync with it.
+function setSlotHidden(slot, hidden) {
+  const col = colFor(slot);
+  if (hidden && !col.hidden && visibleSlots().length <= 1) return false;
+  col.hidden = hidden;
+  refreshJobVisibility();
+  return true;
+}
+
+function toggleJob(slot) {
+  if (setSlotHidden(slot, !colFor(slot).hidden)) update();
+}
+
+function resetSlotFields(slot) {
+  const col = colFor(slot);
+  col.querySelectorAll('input, select').forEach(el => {
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = el.defaultChecked;
+    else el.value = el.defaultValue;
+  });
+
+  setActiveTab(slot, 'car');
+  updateTicketSections('train', slot);
+  updateTicketSections('bus', slot);
+  updatePensionLabel('percent', slot);
+}
+
+function deleteJob(slot) {
+  if (!confirm(`Clear all entered data for ${getJobLabel(slot)}? This can't be undone.`)) return;
+
+  resetSlotFields(slot);
+  setSlotHidden(slot, true); // no-op if this is the only visible job — stays visible but blank
+
+  update();
 }
 
 // ── Persist ───────────────────────────────────────────────────────────────────
 
-function persistState() {
+function persistState(slots = visibleSlots()) {
   const data = {
     jobLabelA:   document.getElementById('job-label').value,
     gross:       document.getElementById('gross').value,
@@ -273,7 +327,7 @@ function persistState() {
     studentLoanPlan: document.getElementById('student-loan-plan').value,
     postgradLoan:    document.getElementById('postgrad-loan').checked,
     isScottish:      document.getElementById('scottish-taxpayer').checked,
-    jobCount,
+    hiddenSlots: ['a', 'b', 'c'].filter(s => !slots.includes(s)),
     jobLabelB:    document.getElementById('b-job-label').value,
     bGross:       document.getElementById('b-gross').value,
     bBonus:       document.getElementById('b-bonus').value,
@@ -383,9 +437,16 @@ function restoreState() {
   updateTicketSections('bus', 'b');
   updateTicketSections('bus', 'c');
 
-  // Restore job count (backward-compat: old data may have compareMode bool)
-  const savedCount = data.jobCount ?? (data.compareMode ? 2 : 1);
-  setJobCount(savedCount);
+  // Restore which jobs are hidden (backward-compat: derive from legacy jobCount/compareMode,
+  // which always made the leading N slots visible)
+  if (Array.isArray(data.hiddenSlots)) {
+    ['a', 'b', 'c'].forEach(s => { colFor(s).hidden = data.hiddenSlots.includes(s); });
+  } else {
+    const legacyCount = data.jobCount ?? (data.compareMode ? 2 : 1);
+    colFor('a').hidden = false;
+    colFor('b').hidden = legacyCount < 2;
+    colFor('c').hidden = legacyCount < 3;
+  }
 
   if (data.cMode) activateTab(data.cMode, 'c');
   if (data.bMode) activateTab(data.bMode, 'b');
@@ -443,12 +504,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Mode buttons
-  document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      setJobCount(parseInt(btn.dataset.jobs));
-      update();
-    });
+  // Job management bar (show/hide / delete)
+  document.querySelector('.job-bar').addEventListener('click', e => {
+    const btn = e.target.closest('.job-chip-action');
+    if (!btn) return;
+    if (btn.dataset.action === 'toggle') toggleJob(btn.dataset.slot);
+    else if (btn.dataset.action === 'delete') deleteJob(btn.dataset.slot);
   });
 
   // All other inputs (delegated)
@@ -470,5 +531,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', syncCommuteCardHeights);
 
   restoreState();
+  refreshJobVisibility();
   update();
 });

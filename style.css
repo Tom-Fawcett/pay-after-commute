@@ -174,48 +174,58 @@ main > * {
   }
 }
 
-/* ── Compare mode layout ────────────────────────────────────────────────────── */
+/* ── Job management bar ────────────────────────────────────────────────────── */
 
-.compare-bar {
+.job-bar {
   grid-column: 1 / -1;
   padding-bottom: .25rem;
   display: flex;
   align-items: center;
   gap: .6rem;
+  flex-wrap: wrap;
 }
 
-.compare-label {
+.job-bar-label {
   font-size: .85rem;
   color: var(--muted);
 }
 
-.mode-toggle {
-  display: flex;
+.job-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
   border: 1.5px solid var(--border);
   border-radius: 8px;
-  overflow: hidden;
-  width: fit-content;
+  padding: .3rem .5rem;
+  background: var(--card);
+  transition: opacity .12s;
 }
 
-.mode-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  background: var(--bg);
+.job-chip.is-hidden { opacity: .55; }
+
+.job-chip-label {
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.job-chip[data-slot="a"] .job-chip-label { color: var(--accent); }
+.job-chip[data-slot="b"] .job-chip-label { color: var(--job-b-text); }
+.job-chip[data-slot="c"] .job-chip-label { color: var(--job-c-text); }
+
+.job-chip-action {
+  background: none;
   border: none;
-  border-right: 1.5px solid var(--border);
-  padding: .4rem 1rem;
-  font-size: .85rem;
+  padding: .15rem .3rem;
   font-family: inherit;
+  font-size: .75rem;
   color: var(--muted);
   cursor: pointer;
-  transition: background .12s, color .12s;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.mode-btn:last-child { border-right: none; }
-.mode-btn:hover { background: var(--accent-light); color: var(--accent); }
-.mode-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+.job-chip-action:hover:not(:disabled) { color: var(--accent); }
+.job-chip-action:disabled { opacity: .4; cursor: not-allowed; text-decoration: none; }
 
 .compare-results { grid-column: 1 / -1; }
 
@@ -234,7 +244,7 @@ main > * {
 /* ── Job labels ─────────────────────────────────────────────────────────────── */
 
 .job-label {
-  display: none;
+  display: block;
   font-size: .75rem;
   font-weight: 600;
   padding: .2rem .6rem;
@@ -242,8 +252,6 @@ main > * {
   margin-bottom: .75rem;
   width: fit-content;
 }
-
-.compare-active .job-label { display: block; }
 
 .job-col[data-slot="a"] .job-label { background: var(--accent-light); color: var(--accent); }
 .job-col[data-slot="b"] .job-label { background: var(--job-b-bg); color: var(--job-b-text); }
